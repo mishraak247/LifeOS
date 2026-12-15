@@ -30,3 +30,7 @@ M2 covers grouped Day and Health navigation, Today, shared scheduling, Work, sel
 
 ### M6 source increment
 - [ ] Offline/PWA, mobile header, search and image transparency implemented in source; browser validation, remaining data recovery and performance gates remain open. See [M6 report](docs/m6/REPORT.md). Optional AI/JARVIS and sync are distinct from the core release.
+
+### Relationship-aware Trash, safety work in progress
+- [ ] Verify the Notebook text/image draft lifecycle across same-ID soft deletion and restoration in Chromium and CI.
+- [ ] Design and verify typed 30-day Trash entries for tasks with completion logs and grocery lists with items; retain shared files and surface restore conflicts.

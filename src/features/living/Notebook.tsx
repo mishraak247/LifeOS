@@ -61,7 +61,7 @@ export function Notebook() {
   }
   function change(fields: Partial<Note>) {
     if (!note) return
-    void write((s) => {
+    return write((s) => {
       Object.assign(
         s.notes.find((n) => n.id === note.id)!,
         fields,
@@ -234,9 +234,11 @@ export function Notebook() {
             <button
               className="button"
               onClick={() => {
-                change({ trash: false })
-                filter('All notes')
-                open(note.id)
+                void change({ trash: false })?.then(ok => {
+                  if (!ok) return
+                  filter('All notes')
+                  open(note.id)
+                })
               }}
             >
               Restore note
@@ -294,8 +296,7 @@ export function Notebook() {
                 className="icon-button"
                 onClick={() => {
                   if (confirm('Move note to Trash?')) {
-                    change({ trash: true })
-                    reset()
+                    void change({ trash: true })?.then(ok => { if (ok) reset() })
                   }
                 }}
               >

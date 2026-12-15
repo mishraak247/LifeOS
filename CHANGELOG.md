@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased: Notebook Trash draft safety
+
+- New text and image recovery copies both honor the note's Trash lifecycle. Moving a note to Trash and restoring it does not let an already-open editor stage a new recovery copy. Previously staged and legacy drafts remain available for explicit review.
+
 ## Unreleased
 
 ### M6-Focus — source checkpoint

@@ -224,10 +224,13 @@ export class PlannerDB extends Dexie {
         await this.notebookDraftFences.clear()
         await this.notebookDraftFences.put({ key: 'global', epoch: crypto.randomUUID() })
       } else if (this.snapshot.notes !== data.notes) {
-        const ids = new Set(data.notes.map(n => n.id))
-        for (const old of this.snapshot.notes) if (!ids.has(old.id)) {
-          await this.notebookDrafts.where('noteId').equals(old.id).delete()
-          await this.notebookDraftFences.put({ key: 'note:' + old.id, epoch: crypto.randomUUID() })
+        const notes = new Map(data.notes.map(n => [n.id, n]))
+        for (const old of this.snapshot.notes) {
+          const next = notes.get(old.id)
+          if (!next) await this.notebookDrafts.where('noteId').equals(old.id).delete()
+          // Preserve already committed drafts in Trash, but fence editors from either prior state.
+          if (!next || next.trash !== old.trash)
+            await this.notebookDraftFences.put({ key: 'note:' + old.id, epoch: crypto.randomUUID() })
         }
       }
       await reconcile(this.table('notes'), this.snapshot.notes, data.notes, (r) => r.id)

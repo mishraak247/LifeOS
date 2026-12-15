@@ -22,7 +22,7 @@ import {
 import { usePlanner } from '../../app/planner'
 import { attachImage, compress } from '../../db/assets'
 import { checkDocument, safeLink, textExtensions } from '../../db/document'
-import { readDraft, readDrafts, storeDraft, removeDraft, type NoteDraft } from './draft'
+import { readDraft, readDrafts, removeDraft, type NoteDraft } from './draft'
 import { emergencyExport } from './emergency-export'
 import type { Note, Asset } from '../../db/living'
 import type { NotebookDraft, NotebookDraftEpoch } from '../../db/notebook-drafts'
@@ -80,7 +80,6 @@ export function Paper({ note }: { note: Note }) {
       pending: JSONContent | undefined
     let dirty = false
     let saving = false
-    let journal: NoteDraft | undefined
     let imageJournal: NotebookDraft | undefined
     let stageSequence = 0
     let mounted = true
@@ -100,30 +99,17 @@ export function Paper({ note }: { note: Note }) {
       try {
         const ids = checkDocument(doc).images.filter(id => !session.savedImages.has(id))
         const entry = { owner: session.owner, base: session.base, body: JSON.stringify(doc) }
-        if (ids.length === 0) {
-          if (storeDraft(session.note.id, entry)) {
-            journal = entry
-            discardStaged(imageJournal)
-            imageJournal = undefined
-            setDraftStatus('Local recovery copy available.')
-          } else setDraftStatus(unavailable)
-          return
-        }
         const assets = [...new Set(ids)].map(id => session.media.get(id))
         if (!assets.every(asset => asset !== undefined)) { setDraftStatus(unavailable); return }
         const snapshot = { ...entry, noteId: session.note.id, stamp: crypto.randomUUID(), assets }
         imageJournal = snapshot
-        setDraftStatus('Staging images locally. Keep the editor open until recovery is confirmed.')
+        setDraftStatus(ids.length ? 'Staging images locally. Keep the editor open until recovery is confirmed.' : 'Staging recovery copy locally.')
         stagingTail = stagingTail.then(async () => {
           if (stage !== stageSequence) return
           const epoch = await session.epoch
           const ok = !!epoch && await session.db.stageNotebookDraft(snapshot, epoch)
-          if (ok && stage === stageSequence && journal) {
-            removeDraft(session.note.id, journal)
-            journal = undefined
-          }
           if (mounted && stage === stageSequence && dirty)
-            setDraftStatus(ok ? 'Local recovery copy with images available.' : unavailable)
+            setDraftStatus(ok ? (ids.length ? 'Local recovery copy with images available.' : 'Local recovery copy available.') : unavailable)
         }).catch(() => {
           if (mounted && stage === stageSequence && dirty) setDraftStatus(unavailable)
         })
@@ -141,7 +127,6 @@ export function Paper({ note }: { note: Note }) {
       saving = true
       pending = undefined
       const version = ++session.version
-      const savedJournal = journal
       const savedImage = imageJournal
       const baseAtWrite = session.base
       void session
@@ -160,7 +145,6 @@ export function Paper({ note }: { note: Note }) {
           if (ok) {
             session.base=JSON.stringify(doc)
             for (const id of checkDocument(doc).images) session.savedImages.add(id)
-            if(savedJournal) removeDraft(session.note.id,savedJournal)
             discardStaged(savedImage)
             if(imageJournal === savedImage) imageJournal = undefined
             if(recoveredImage.current?.body === JSON.stringify(doc)) {
@@ -390,11 +374,20 @@ export function Paper({ note }: { note: Note }) {
     try{return checkDocument(JSON.parse(draft.body) as JSONContent).text.slice(0,240)||'(No text)'}
     catch{return '(Document cannot be previewed)'}
   }
+  const textDrafts = imageDrafts.filter(row => row.assets.length === 0)
+  const mediaDrafts = imageDrafts.filter(row => row.assets.length > 0)
+  function discardRecovery(draft: NotebookDraft) {
+    if (!confirm('Discard only this recovery copy?')) return
+    void db.dropNotebookDraft(note.id, draft.owner, draft.stamp).then(ok => {
+      if (ok) setImageDrafts(rows => rows.filter(row => row.owner !== draft.owner || row.stamp !== draft.stamp))
+      else setError('Recovery copy changed. Review the latest copy before discarding.')
+    }).catch(() => setError('Recovery copy could not be discarded.'))
+  }
   const href = editor?.getAttributes('link').href
   return (
     <>
-      {recoveries.length>0&&<section className="surface panel" aria-label="Notebook recovery drafts">
-        <h3>Recovery drafts ({recoveries.length})</h3>
+      {(recoveries.length + textDrafts.length)>0&&<section className="surface panel" aria-label="Notebook recovery drafts">
+        <h3>Recovery drafts ({recoveries.length + textDrafts.length})</h3>
         <p>Review each copy before applying. A changed saved note will not be overwritten.</p>
         {recoveries.map((draft,i)=><div key={draft.owner} className="panel">
           <p>Draft {i+1}: {previewDraft(draft)}</p>
@@ -404,6 +397,14 @@ export function Paper({ note }: { note: Note }) {
             <button className="button" onClick={()=>{if(confirm('Discard only this recovery copy?')){removeDraft(note.id,draft);setRecoveries(readDrafts(note.id).filter(d=>d.owner!==session.owner))}}}>Discard draft</button>
           </div>
         </div>)}
+        {textDrafts.map((draft, i) => <div className="panel" key={'local-' + draft.owner}>
+          <p>Draft {recoveries.length + i + 1}: {previewDraft(draft)}</p>
+          <div className="flow">
+            <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover draft</button>
+            <button className="button" onClick={() => void downloadImageDraft(draft)}>Download draft JSON</button>
+            <button className="button" onClick={() => discardRecovery(draft)}>Discard draft</button>
+          </div>
+        </div>)}
       </section>}
       <div className="flow" aria-label="Notebook save and recovery">
         <small className="grow" role="status">{status} {draftStatus}</small>
@@ -411,22 +412,16 @@ export function Paper({ note }: { note: Note }) {
         {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
       </div>
       {exportStatus&&<p role="status" className="surface panel">{exportStatus}</p>}
-      {recoveryReadError && <p role="status">Some image recovery records may be unavailable. Keep an emergency download before closing.</p>}
-      {imageDrafts.length > 0 && <section className="surface panel" aria-label="Notebook image recovery drafts">
-        <h3>Image recovery drafts ({imageDrafts.length})</h3>
+      {recoveryReadError && <p role="status">Some recovery records may be unavailable. Keep an emergency download before closing.</p>}
+      {mediaDrafts.length > 0 && <section className="surface panel" aria-label="Notebook image recovery drafts">
+        <h3>Image recovery drafts ({mediaDrafts.length})</h3>
         <p>Review each copy before applying it. A newer saved note will not be overwritten.</p>
-        {imageDrafts.map((draft, i) => <div className="panel" key={draft.owner}>
+        {mediaDrafts.map((draft, i) => <div className="panel" key={draft.owner}>
           <p>Image draft {i + 1}: {previewDraft(draft)} · {draft.assets.length} staged image(s)</p>
           <div className="flow">
             <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover image draft</button>
             <button className="button" onClick={() => void downloadImageDraft(draft)}>Download image draft</button>
-            <button className="button" onClick={() => {
-              if (!confirm('Discard only this image recovery copy?')) return
-              void db.dropNotebookDraft(note.id, draft.owner, draft.stamp).then(ok => {
-                if (ok) setImageDrafts(rows => rows.filter(row => row.owner !== draft.owner || row.stamp !== draft.stamp))
-                else setError('Recovery copy changed. Review the latest copy before discarding.')
-              }).catch(() => setError('Recovery copy could not be discarded.'))
-            }}>Discard image draft</button>
+            <button className="button" onClick={() => discardRecovery(draft)}>Discard image draft</button>
           </div>
         </div>)}
       </section>}
