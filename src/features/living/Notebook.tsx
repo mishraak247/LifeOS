@@ -368,7 +368,7 @@ export function Notebook() {
               </div>
             </details>
             <div className="flow"><button className={'button '+(!drawingMode?'dark':'')} onClick={()=>setDrawingMode(false)}>Text mode</button><button className={'button '+(drawingMode?'dark':'')} onClick={()=>setDrawingMode(true)}>Drawing mode</button><button className="button" onClick={()=>{if(note.day){void write(s=>{const row=s.notes.find(n=>n.id===note.id);if(row){delete row.day;row.updated=new Date().toISOString()}})}else change({day:selectedDay})}}>{note.day?'Unlink day note':'Make it a day note'}</button>{note.day&&<Link to={'/?date='+note.day}>Day note · {note.day}</Link>}</div>
-            {drawingMode?<DrawingPad key={note.id} note={note}/>:<Paper key={note.id} note={note} />}
+            {drawingMode?<DrawingPad key={note.id} note={note}/>:<Paper key={note.id} note={note} onSavedCopy={id=>{filter('All notes');pick('');search('');open(id)}} />}
           </section>
         )}
       </div>

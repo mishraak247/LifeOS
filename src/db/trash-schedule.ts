@@ -4,7 +4,7 @@ export type ReminderTrashPayload = { kind: 'reminder'; reminder: Reminder }
 export type EventTrashPayload = { kind: 'event'; event: Appointment }
 export type VisionTrashPayload = {kind:'vision-board'; board:Planner['visionBoards'][number]}
 const cloneEvent = (event: Appointment): Appointment => ({ ...event, excluded: [...event.excluded] })
-const cloneBoard = (board: VisionTrashPayload['board']): VisionTrashPayload['board'] => ({...board, layers:board.layers.map(layer=>({...layer}))})
+const cloneBoard = (board: VisionTrashPayload['board']): VisionTrashPayload['board'] => ({...board, layers:board.layers.map(layer=>({...layer})), ...(board.groups ? {groups:board.groups.map(g=>({...g,layerIds:[...g.layerIds]}))} : {})})
 export function captureReminder(state: Planner, id: string): ReminderTrashPayload {
   const row = state.reminders.find(r=>r.id===id)
   if(!row) throw Error('This reminder no longer exists.')

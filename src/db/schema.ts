@@ -408,14 +408,14 @@ export async function exportPlanner(s: Planner) {
   const state = unexpiredPlanner(validate(s))
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 12, planner: { ...state, assets } })
+  const text = JSON.stringify({ version: 13, planner: { ...state, assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
   const validated = unexpiredPlanner(validate(state))
   if (validated.assets.length) throw Error('Use exportPlanner for media.')
-  const data = JSON.stringify({ version: 12, planner: validated })
+  const data = JSON.stringify({ version: 13, planner: validated })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -423,7 +423,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13)]),
       planner: z.unknown(),
     })
     .parse(
@@ -482,5 +482,7 @@ export function parseBackup(text: string) {
     throw Error('Project and Notebook Trash require backup version 11.')
   if (root.version < 12 && data.trash.some(({payload:p}) => p.kind === 'reminder' || p.kind === 'event' || p.kind === 'vision-board'))
     throw Error('Reminder, event and Vision Board Trash require backup version 12.')
+  if (root.version < 13 && (data.visionBoards.some(b=>b.groups!==undefined) || data.trash.some(({payload:p})=>p.kind==='vision-board'&&p.board.groups!==undefined)))
+    throw Error('Vision Board groups require backup version 13.')
   return unexpiredPlanner(data)
 }

@@ -3,7 +3,8 @@ export const BOARD_HEIGHT = 800
 export const kinds = ['photo', 'text', 'note', 'sticker', 'tape', 'pin'] as const
 export type Kind = (typeof kinds)[number]
 export type Layer = { id: string; kind: Kind; x: number; y: number; width: number; height: number; rotation: number; color: string; text: string; asset?: string | undefined }
-export type Board = { id: string; title: string; background: string; pattern: 'plain' | 'dots' | 'grid'; layers: Layer[] }
+export type LayerGroup = { id: string; layerIds: string[] }
+export type Board = { id: string; title: string; background: string; pattern: 'plain' | 'dots' | 'grid'; layers: Layer[]; groups?: LayerGroup[] | undefined }
 export const stickers = ['★', '♥', '✿', '✦', '☀', '☾', '✓']
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 export const angle = (v: number) => ((v + 180) % 360 + 360) % 360 - 180
@@ -30,7 +31,7 @@ export function reorder(layers: Layer[], id: string, delta: number): Layer[] {
   const next = [...layers]; const [item] = next.splice(i, 1); next.splice(j, 0, item!); return next
 }
 export function duplicateBoard(board: Board): Board {
-  return { ...board, id: crypto.randomUUID(), title: (board.title + ' copy').slice(0, 160), layers: board.layers.map(l => ({ ...l, id: crypto.randomUUID() })) }
+  return { ...copySelection({...board, layers: []}, board, board.layers.map(l=>l.id), 0), id: crypto.randomUUID(), title: (board.title + ' copy').slice(0, 160) }
 }
 export function wrapText(text: string, columns: number, rows: number): string[] {
   const out: string[] = [], width = Math.max(1, Math.floor(columns))
@@ -56,4 +57,31 @@ export function moveSelection(layers: Layer[], ids: readonly string[], dx: numbe
   const x = clamp(Math.round(dx), -Math.min(...selected.map(l=>l.x)), BOARD_WIDTH-20-Math.max(...selected.map(l=>l.x)))
   const y = clamp(Math.round(dy), -Math.min(...selected.map(l=>l.y)), BOARD_HEIGHT-20-Math.max(...selected.map(l=>l.y)))
   return layers.map(l=>keys.has(l.id)?{...l,x:l.x+x,y:l.y+y}:l)
+}
+
+export function expandedSelection(board: Board, ids: readonly string[]): string[] {
+  const wanted = new Set(ids)
+  for (const group of board.groups ?? []) if (group.layerIds.some(id=>wanted.has(id))) for (const id of group.layerIds) wanted.add(id)
+  return board.layers.filter(l=>wanted.has(l.id)).map(l=>l.id)
+}
+export function pruneGroups(board: Board): Board {
+  const ids = new Set(board.layers.map(l=>l.id))
+  const groups = (board.groups ?? []).map(g=>({...g,layerIds:g.layerIds.filter(id=>ids.has(id))})).filter(g=>g.layerIds.length>=2)
+  if(groups.length)return {...board,groups}
+  const out={...board};delete out.groups;return out
+}
+export function setGrouping(board: Board, ids: readonly string[], remove = false): Board {
+  const selected=expandedSelection(board,ids),set=new Set(selected)
+  if(selected.length<2)return board
+  const groups=(board.groups??[]).filter(g=>!g.layerIds.some(id=>set.has(id)))
+  return pruneGroups({...board,groups:remove?groups:[...groups,{id:crypto.randomUUID(),layerIds:selected}]})
+}
+export function copySelection(target: Board, source: Board, ids: readonly string[], offset = 25): Board {
+  const selected=new Set(expandedSelection(source,ids))
+  const layerMap=new Map<string,string>()
+  const copies=moveSelection(source.layers,[...selected],offset,offset).filter(l=>selected.has(l.id)).map(l=>{
+    const id=crypto.randomUUID();layerMap.set(l.id,id);return {...l,id}
+  })
+  const groups=(source.groups??[]).filter(g=>g.layerIds.every(id=>selected.has(id))).map(g=>({id:crypto.randomUUID(),layerIds:g.layerIds.map(id=>layerMap.get(id)!)}))
+  return pruneGroups({...target,layers:[...target.layers,...copies],groups:[...(target.groups??[]),...groups]})
 }

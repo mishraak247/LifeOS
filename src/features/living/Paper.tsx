@@ -1,3 +1,4 @@
+import { insertNoteCopy, prepareNoteCopy } from './save-note-copy'
 import { useEffect, useRef, useState } from 'react'
 import { Editor, type JSONContent } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
@@ -26,7 +27,7 @@ import { readDraft, readDrafts, removeDraft, type NoteDraft } from './draft'
 import { emergencyExport } from './emergency-export'
 import type { Note, Asset } from '../../db/living'
 import type { NotebookDraft, NotebookDraftEpoch } from '../../db/notebook-drafts'
-export function Paper({ note }: { note: Note }) {
+export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: string) => void }) {
   const { state, write, setError, db } = usePlanner()
   const host = useRef<HTMLDivElement>(null),
     file = useRef<HTMLInputElement>(null),
@@ -41,6 +42,8 @@ export function Paper({ note }: { note: Note }) {
     [draftStatus, setDraftStatus] = useState(''),
     [exportStatus, setExportStatus] = useState(''),
     [exporting, setExporting] = useState(false),
+    copyBusy = useRef(false),
+    [copying, setCopying] = useState(false),
     [, paint] = useState(0)
   const [session] = useState(() => ({
     note,
@@ -288,6 +291,23 @@ export function Paper({ note }: { note: Note }) {
       setError('Choose a valid JPEG, PNG or WebP up to 10 MiB and 40 megapixels.')
     }
   }
+  async function saveDraftCopy(row: NotebookDraft | NoteDraft) {
+    if (copyBusy.current) return
+    copyBusy.current = true
+    setCopying(true)
+    try {
+      const cached = 'stamp' in row
+        ? (await db.listNotebookDrafts(note.id)).find(draft => draft.owner === row.owner && draft.stamp === row.stamp)
+        : undefined
+      const latest = 'stamp' in row ? cached : readDraft(note.id, row.owner)
+      if (!latest || (!('stamp' in row) && (latest.base !== row.base || latest.body !== row.body)))
+        throw Error('This recovery copy changed. Reopen the note to review the latest copy.')
+      const copy = await prepareNoteCopy(JSON.parse(latest.body) as JSONContent, note.title, state.assets, cached?.assets ?? [])
+      if (await write(draft => insertNoteCopy(draft, copy))) onSavedCopy(copy.note.id)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The Notebook recovery copy could not be saved.')
+    } finally { copyBusy.current = false; setCopying(false) }
+  }
   function restoreDraft(recovery:NoteDraft) {
     if (!editor || status !== 'Saved') return
     if(JSON.stringify(readDraft(note.id,recovery.owner))!==JSON.stringify(recovery)){setError('Recovery copy changed. Reopen this note to review it.');return}
@@ -393,6 +413,7 @@ export function Paper({ note }: { note: Note }) {
           <p>Draft {i+1}: {previewDraft(draft)}</p>
           <div className="flow">
             <button className="button" disabled={!editor||status!=='Saved'} onClick={()=>restoreDraft(draft)}>Recover draft</button>
+            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={()=>{try{downloadJSON(JSON.parse(draft.body),'LifeOS-note-draft.json')}catch{setError('Invalid recovery document.')}}}>Download draft JSON</button>
             <button className="button" onClick={()=>{if(confirm('Discard only this recovery copy?')){removeDraft(note.id,draft);setRecoveries(readDrafts(note.id).filter(d=>d.owner!==session.owner))}}}>Discard draft</button>
           </div>
@@ -401,6 +422,7 @@ export function Paper({ note }: { note: Note }) {
           <p>Draft {recoveries.length + i + 1}: {previewDraft(draft)}</p>
           <div className="flow">
             <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover draft</button>
+            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={() => void downloadImageDraft(draft)}>Download draft JSON</button>
             <button className="button" onClick={() => discardRecovery(draft)}>Discard draft</button>
           </div>
@@ -420,6 +442,7 @@ export function Paper({ note }: { note: Note }) {
           <p>Image draft {i + 1}: {previewDraft(draft)} · {draft.assets.length} staged image(s)</p>
           <div className="flow">
             <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover image draft</button>
+            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={() => void downloadImageDraft(draft)}>Download image draft</button>
             <button className="button" onClick={() => discardRecovery(draft)}>Discard image draft</button>
           </div>

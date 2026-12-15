@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test'
+test('copying a stale recovery draft with an image preserves the newer original and the source draft',async({page,context},info)=>{
+  const body=page.getByRole('textbox',{name:'Note body'})
+  await page.goto('./#/notebook')
+  await page.getByRole('button',{name:'New note',exact:true}).click()
+  await body.fill('Earlier canonical contents')
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  const other=await context.newPage()
+  await other.goto(page.url())
+  await expect(other.getByRole('textbox',{name:'Note body'})).toHaveText('Earlier canonical contents')
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put=function(...args:Parameters<typeof put>){
+      if(this.name==='settings')throw new DOMException('Synthetic quota failure','QuotaExceededError')
+      return put.apply(this,args)
+    }
+  })
+  await body.fill('Unfinished image draft')
+  await page.getByLabel('Notebook image').setInputFiles('tests/fixtures/garden.png')
+  await expect(page.getByText(/Save failed.*Local recovery copy with images available/)).toBeVisible()
+  await other.getByRole('textbox',{name:'Note body'}).fill('Newer original must stay')
+  await expect(other.getByText('Saved',{exact:true})).toBeVisible()
+  await page.reload()
+  await expect(body).toHaveText('Newer original must stay')
+  const recovery=page.getByRole('region',{name:'Notebook image recovery drafts'})
+  await expect(recovery).toContainText('Unfinished image draft')
+  await recovery.getByRole('button',{name:'Save draft as new note'}).click()
+  await expect(page.getByRole('textbox',{name:'Note title'})).toHaveValue(/recovered copy/)
+  await expect(body).toHaveText('Unfinished image draft')
+  expect(await body.locator('img').evaluate(async (img:HTMLImageElement)=>{await img.decode();return img.naturalWidth})).toBeGreaterThan(0)
+  await page.reload()
+  const original=page.getByRole('button',{name:/Newer original must stay/})
+  await original.click()
+  await expect(body).toHaveText('Newer original must stay')
+  await expect(recovery).toContainText('Unfinished image draft')
+  await page.screenshot({path:info.outputPath('original-and-recovered-copy.png'),fullPage:true})
+})
