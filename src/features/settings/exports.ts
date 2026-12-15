@@ -5,7 +5,8 @@ export const tables = ['tasks', 'logs', 'events', 'projects', 'habits', 'checks'
 export function csvCell(value: unknown) {
   let text = value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value)
   // Avoid interpreting user-entered data as a spreadsheet formula, including leading whitespace/control characters.
-  if (/^[\s\u0000-\u001f]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text
+  const first = Array.from(text).find(c => c.charCodeAt(0) > 31 && !/\s/.test(c))
+  if ((first !== undefined && '=+-@'.includes(first)) || /^[\t\r\n]/.test(text)) text = "'" + text
   return '"' + text.replaceAll('"', '""') + '"'
 }
 export function csvTable(data: Planner, table: (typeof tables)[number]) {
@@ -13,7 +14,7 @@ export function csvTable(data: Planner, table: (typeof tables)[number]) {
   const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))].sort()
   return '\ufeff' + (columns.length ? [columns.map(csvCell).join(','), ...rows.map((r) => columns.map((k) => csvCell(r[k])).join(','))].join('\r\n') : '')
 }
-const esc = (s: string) => s.replace(/[\\`*_{}\[\]()#+.!|<>]/g, '\\$&')
+const esc = (s: string) => s.replace(/[\\`*_{}[\]()#+.!|<>]/g, '\\$&')
 type AssetExtension = (id: string) => 'png' | 'jpg'
 const jpeg: AssetExtension = () => 'jpg'
 function inline(n: JSONContent, ext: AssetExtension = jpeg): string {

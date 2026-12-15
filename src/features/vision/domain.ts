@@ -35,7 +35,7 @@ export function duplicateBoard(board: Board): Board {
 export function wrapText(text: string, columns: number, rows: number): string[] {
   const out: string[] = [], width = Math.max(1, Math.floor(columns))
   for (const line of text.split('\n')) {
-    let rest = Array.from(line)
+    const rest = Array.from(line)
     if (!rest.length) out.push('')
     while (rest.length) {
       let n = Math.min(width, rest.length)

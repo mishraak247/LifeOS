@@ -80,19 +80,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
       edit({ date })
     }
   }, [pathname, search, edit, navigate, date])
-  const planFor = useMemo(() => {
-    const project = sampleStart ? sampleWeek(sampleStart) : plannerDays(state)
-    const cache = new Map<string, ReturnType<typeof project>>()
-    return (day: Date) => {
-      const key = dayKey(day)
-      const found = cache.get(key)
-      if (found) return found
-      const plan = project(day)
-      if (cache.size >= 64) cache.clear()
-      cache.set(key, plan)
-      return plan
-    }
-  }, [sampleStart, state])
+  const planFor = useMemo(() => sampleStart ? sampleWeek(sampleStart) : plannerDays(state), [sampleStart, state])
   const title = selected ? (titles[pathname] ?? 'Page not found') : 'Date unavailable'
   useEffect(() => {
     document.title = 'LifeOS · ' + title
