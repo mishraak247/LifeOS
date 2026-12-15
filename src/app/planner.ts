@@ -1,0 +1,105 @@
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { ZodError } from 'zod'
+import { produce } from 'immer'
+import { references } from '../db/living'
+import { blank, checked, type Planner } from '../db/schema'
+import type { PlannerDB } from '../db/repository'
+import type { Row } from '../features/tasks/domain'
+
+type Edit = { date: string; row?: Row; projectId?: string; column?: string }
+export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
+  const [state, setState] = useState(initial)
+  const [undo, setUndo] = useState<Planner | null>(null)
+  const [error, setError] = useState('')
+  const [editor, edit] = useState<Edit | null>(null)
+  const queue = useRef(Promise.resolve())
+  const version = useRef(0)
+  const current = useRef(initial)
+  const committed = useRef(initial)
+  const prefs = state.settings
+  useEffect(() => {
+    const media = window.matchMedia?.('(prefers-color-scheme: dark)')
+    function apply() {
+      const root = document.documentElement.dataset
+      const now = new Date()
+      const clock = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
+      const day = prefs.dayStart ?? '07:00', night = prefs.nightStart ?? '19:00'
+      const daylight = day < night ? clock >= day && clock < night : clock >= day || clock < night
+      root.dark = String(prefs.theme === 'Dark' || (prefs.theme === 'System' && !!media?.matches) || (prefs.theme === 'By the sun' && !daylight))
+      root.textSize = prefs.textSize ?? 'Normal'
+      root.accent = prefs.accent
+      root.reduce = String(prefs.reduced)
+    }
+    apply()
+    media?.addEventListener('change', apply)
+    const timer = window.setInterval(apply, 30000)
+    document.addEventListener('visibilitychange', apply)
+    return () => {
+      media?.removeEventListener('change', apply)
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', apply)
+    }
+  }, [prefs])
+
+  async function write(update: (draft: Planner) => void, canUndo = false) {
+    if (sample) return false
+    const generation = version.current
+    setError('')
+    try {
+      const previous = current.current
+      const draft = produce(previous, (d) => {
+        update(d)
+      })
+      const refs = references(draft)
+      const next = checked(
+        draft.assets.every((a) => refs.has(a.id))
+          ? draft
+          : { ...draft, assets: draft.assets.filter((a) => refs.has(a.id)) },
+        previous,
+      )
+      current.current = next
+      setState(next)
+      setUndo(canUndo ? previous : null)
+      // Publish changes immediately. On failure, discard every queued snapshot based on the failed one.
+      const pending = queue.current.then(async () => {
+        if (generation !== version.current) return
+        try {
+          committed.current = await db.save(next)
+        } catch (e) {
+          version.current++
+          current.current = committed.current
+          setState(committed.current)
+          setUndo(null)
+          throw e
+        }
+      })
+      queue.current = pending.catch(() => undefined)
+      await pending
+      return generation === version.current
+    } catch (e) {
+      setError(
+        e instanceof ZodError
+          ? 'Check your dates, titles and field lengths. Weekday series must start on a weekday.'
+          : e instanceof Error && e.name === 'Error'
+            ? e.message
+            : 'Could not save. Check browser storage permissions and free space, then retry.',
+      )
+      return false
+    }
+  }
+  return {
+    state: sample ? blank() : state,
+    sample,
+    write,
+    editor,
+    edit,
+    error,
+    setError,
+    undo,
+    setUndo,
+  }
+}
+export const PlannerContext = createContext<ReturnType<typeof useStore> | null>(null)
+export function usePlanner() {
+  return useContext(PlannerContext)!
+}

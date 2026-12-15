@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test'
+test('creates a board, edits and undoes a layer, and reloads saved state',async({page})=>{
+  await page.goto('./#/vision')
+  await page.getByRole('button',{name:'Create a vision board'}).click()
+  await page.getByRole('button',{name:'Sticky note',exact:true}).click()
+  await expect(page.locator('.vision-canvas [data-layer]:not([data-editor])')).toHaveCount(1)
+  await page.getByLabel('Text',{exact:true}).fill('My future')
+  await page.getByLabel('Text',{exact:true}).blur()
+  await expect(page.locator('.vision-canvas')).toContainText('My future')
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await expect(page.locator('.vision-layers')).toContainText('A small step today')
+  await page.getByRole('button',{name:'Redo',exact:true}).click()
+  await expect(page.locator('.vision-canvas')).toContainText('My future')
+  await page.reload();await expect(page.locator('.vision-canvas')).toContainText('My future')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0)
+})

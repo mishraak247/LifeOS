@@ -1,0 +1,20 @@
+import { test,expect } from '@playwright/test'
+test('vision batch duplication and undo preserve object count',async({page})=>{
+  await page.goto('./#/vision')
+  await page.getByRole('button',{name:'Create a vision board'}).click()
+  await page.getByRole('button',{name:'Sticky note',exact:true}).click()
+  await page.getByRole('button',{name:'Text',exact:true}).click()
+  await page.getByRole('button',{name:'Select all',exact:true}).click()
+  await page.getByRole('button',{name:'Duplicate selected'}).click()
+  await expect(page.locator('.vision-canvas [data-layer]:not([data-editor])')).toHaveCount(4)
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await expect(page.locator('.vision-canvas [data-layer]:not([data-editor])')).toHaveCount(2)
+})
+test('focus exposes local audio and automatic cycle controls without starting automatically',async({page})=>{
+  await page.goto('./#/timer')
+  await expect(page.getByLabel('Linked task (optional)')).toBeVisible()
+  await expect(page.getByRole('button',{name:'Play sound'})).toBeVisible()
+  await expect(page.getByRole('checkbox',{name:'Auto-start next Pomodoro phase while this page is visible'})).not.toBeChecked()
+  await page.getByRole('button',{name:'Full-screen flip clock'}).click()
+  await expect(page.getByRole('button',{name:'Toggle browser fullscreen'})).toBeVisible()
+})

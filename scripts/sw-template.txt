@@ -1,0 +1,62 @@
+/* Generated release worker. Only immutable application files are cached, never user data. */
+const RELEASE = __RELEASE__
+const FILES = __FILES__
+const scope = self.registration.scope
+const prefix = 'lifeos-shell:' + scope + ':'
+const name = prefix + RELEASE
+const urls = new Map(FILES.map(({ path, sha256 }) => [new URL(path, scope).href, sha256]))
+const shell = new URL('index.html', scope).href
+
+async function hash(buffer) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), b => b.toString(16).padStart(2, '0')).join('')
+}
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    // A failed or mixed deployment must not replace the previous active release.
+    const cache = await caches.open(name)
+    try {
+      for (const [url, digest] of urls) {
+        const response = await fetch(url, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
+        if (!response.ok || await hash(await response.clone().arrayBuffer()) !== digest) throw Error('Release file unavailable or inconsistent')
+        await cache.put(url, response)
+      }
+    } catch (error) {
+      await caches.delete(name)
+      throw error
+    }
+    // No skipWaiting: old tabs retain their own complete release until closed.
+  })())
+})
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith(prefix) && key !== name) await caches.delete(key)
+    await self.clients.claim()
+  })())
+})
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return
+  const url = new URL(event.request.url)
+  if (url.origin !== new URL(scope).origin) return
+  const navigation = event.request.mode === 'navigate' && (url.pathname === new URL(scope).pathname || url.pathname === new URL(shell).pathname)
+  const key = navigation ? shell : url.href
+  if (!urls.has(key)) return
+  event.respondWith((async () => {
+    const cache = await caches.open(name)
+    const existing = await cache.match(key)
+    if (existing) return existing
+    // Repair only a verified file belonging to this release, never cache user content.
+    const response = await fetch(key, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
+    if (!response.ok || await hash(await response.clone().arrayBuffer()) !== urls.get(key)) return new Response('LifeOS release unavailable. Reconnect and update.', { status: 503 })
+    await cache.put(key, response.clone())
+    return response
+  })())
+})
+self.addEventListener('message', event => {
+  if (event.data !== 'LIFEOS_CACHE_STATUS' || !event.ports[0]) return
+  event.waitUntil((async () => {
+    const cache = await caches.open(name)
+    const entries = await cache.keys()
+    const cached = new Set(entries.map(request => request.url))
+    event.ports[0].postMessage({ release: RELEASE, ready: [...urls.keys()].every(url => cached.has(url)) })
+  })())
+})

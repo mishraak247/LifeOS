@@ -1,0 +1,119 @@
+> lifeos@0.3.0 check
+> npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+
+
+> lifeos@0.3.0 lint
+> eslint . --max-warnings=0
+
+
+> lifeos@0.3.0 typecheck
+> tsc --noEmit
+
+
+> lifeos@0.3.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/LifeOS-Codex
+
+
+ Test Files  6 passed (6)
+      Tests  45 passed (45)
+   Start at  12:46:09
+   Duration  7.28s (environment 70%, tests 11%, setup 9%, import 8%, transform 2%)
+
+Environment  jsdom was created 6 times · 4.66s total, 70% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+> lifeos@0.3.0 build
+> vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2427 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                         1.49 kB │ gzip:   0.79 kB
+dist/JS-LICENSES.md                                    20.31 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2   36.93 kB
+dist/assets/index-Ik-Go4uH.css                         29.03 kB │ gzip:   7.47 kB
+dist/assets/index-CXeT1BLC.js                         550.22 kB │ gzip: 170.06 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 504ms
+
+> lifeos@0.3.0 test:e2e
+> playwright test
+
+[WebServer] (node:42511) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 45 tests using 3 workers
+
+(node:42532) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42533) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42534) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (8.3s)
+  ✓   2 [desktop] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (11.2s)
+  ✓   4 [desktop] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (6.4s)
+  ✓   3 [desktop] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (21.2s)
+  ✓   5 [desktop] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (13.1s)
+  ✓   6 [desktop] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (13.4s)
+  ✓   9 [desktop] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (5.4s)
+  ✓   7 [desktop] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (13.0s)
+  ✓  10 [desktop] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (4.4s)
+(node:43769) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  12 [tablet] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (6.5s)
+  ✓  11 [desktop] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (13.4s)
+  ✓   8 [desktop] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (27.1s)
+  ✓  13 [tablet] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (6.8s)
+  ✓  15 [desktop] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (4.5s)
+  ✓  14 [desktop] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (13.3s)
+  ✓  18 [desktop] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (4.6s)
+  ✓  16 [tablet] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (11.6s)
+(node:44668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [tablet] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (6.8s)
+  ✓  21 [tablet] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (3.9s)
+  ✓  20 [tablet] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (12.9s)
+  ✓  17 [desktop] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (30.9s)
+(node:45010) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  23 [tablet] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (9.2s)
+  ✓  22 [tablet] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (18.3s)
+  ✓  24 [mobile] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (6.5s)
+  ✓  27 [mobile] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (5.1s)
+  ✓  26 [tablet] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (9.3s)
+  ✓  28 [mobile] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (9.3s)
+  ✓  25 [tablet] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (23.8s)
+  ✓  29 [tablet] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (13.8s)
+  ✓  30 [mobile] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (7.8s)
+  ✓  31 [tablet] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (4.3s)
+  ✓  33 [mobile] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (4.5s)
+  ✓  32 [tablet] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (18.1s)
+  ✓  35 [mobile] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (14.8s)
+  ✓  36 [tablet] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (6.5s)
+(node:46251) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  34 [tablet] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (26.7s)
+  ✓  37 [mobile] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (12.0s)
+  ✓  38 [mobile] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (12.5s)
+  ✓  40 [mobile] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (5.8s)
+  ✓  39 [mobile] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (15.2s)
+  ✓  42 [mobile] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (3.3s)
+  ✓  41 [mobile] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (10.8s)
+  ✓  44 [mobile] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (11.5s)
+  ✓  45 [mobile] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (3.5s)
+  ✓  43 [mobile] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (43.5s)
+
+  45 passed (3.6m)

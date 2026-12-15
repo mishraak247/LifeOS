@@ -1,0 +1,10 @@
+113 source/test TypeScript files transpiled; syntax errors: 0
+PASS linked focus history and nonfocus exclusion
+PASS cycle phase and long break reset
+PASS noise bounds and allocation guard
+PASS draft malformed/oversize rejection
+PASS draft ownership and newer revision protection
+PASS draft cleanup does not touch unrelated storage
+PASS selection keeps relative offsets and unselected objects
+PASS selection rejects invalid delta
+8 standalone assertion groups passed

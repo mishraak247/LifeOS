@@ -1,0 +1,188 @@
+> lifeos@0.4.0 check
+> npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e
+
+
+> lifeos@0.4.0 lint
+> eslint . --max-warnings=0
+
+
+> lifeos@0.4.0 typecheck
+> tsc --noEmit
+
+
+> lifeos@0.4.0 test
+> vitest run
+
+
+ RUN  v5.1.2 /workspace/LifeOS-Codex
+
+
+ Test Files  7 passed (7)
+      Tests  52 passed (52)
+   Start at  12:59:08
+   Duration  9.79s (environment 65%, import 11%, setup 10%, tests 9%, transform 6%)
+
+Environment  jsdom was created 7 times · 5.73s total, 65% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+
+> lifeos@0.4.0 build
+> vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2490 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           1.50 kB │ gzip:   0.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2     36.93 kB
+dist/JS-LICENSES.md                                      61.84 kB
+dist/assets/index-D1gDlz4H.css                           36.03 kB │ gzip:   8.99 kB
+dist/assets/index-Dv7rXFn5.js                         1,063.07 kB │ gzip: 329.54 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 579ms
+
+> lifeos@0.4.0 test:e2e
+> playwright test
+
+[WebServer] (node:50358) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 57 tests using 3 workers
+
+(node:50379) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50380) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50381) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [desktop] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (7.7s)
+  ✓   2 [desktop] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (10.9s)
+  ✓   4 [desktop] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (5.7s)
+  ✓   3 [desktop] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (11.9s)
+  ✓   5 [desktop] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (9.3s)
+  ✓   6 [desktop] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (9.8s)
+  ✓   7 [desktop] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (12.9s)
+  ✓   9 [desktop] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (4.5s)
+  ✓  11 [desktop] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (3.6s)
+  ✓  10 [desktop] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (14.0s)
+  ✓   8 [desktop] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (23.4s)
+  ✓  13 [desktop] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (7.6s)
+  ✓  14 [desktop] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (5.3s)
+  ✓  12 [desktop] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (17.8s)
+(node:51606) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  17 [tablet] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (7.0s)
+  ✓  16 [desktop] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (13.2s)
+  ✓  18 [tablet] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (7.0s)
+  ✓  15 [desktop] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (22.6s)
+(node:52044) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  19 [desktop] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (12.0s)
+  ✓  20 [tablet] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (11.2s)
+  ✓  23 [tablet] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (5.7s)
+  ✓  24 [tablet] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (4.1s)
+  ✓  21 [tablet] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (12.9s)
+  ✓  22 [desktop] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (13.8s)
+  ✓  27 [desktop] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (4.9s)
+(node:52795) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  25 [tablet] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (11.7s)
+  ✓  26 [tablet] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (12.6s)
+  ✓  29 [tablet] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (11.4s)
+  ✓  28 [tablet] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (23.3s)
+  ✓  30 [tablet] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (22.1s)
+  ✓  33 [tablet] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (6.4s)
+(node:53941) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  32 [tablet] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (12.8s)
+  ✓  34 [mobile] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (7.7s)
+  ✓  31 [tablet] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (30.2s)
+  ✓  37 [tablet] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (3.5s)
+  ✓  36 [mobile] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (7.8s)
+  ✓  35 [tablet] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (16.8s)
+  ✓  39 [mobile] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (11.0s)
+  ✓  40 [tablet] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (15.6s)
+  ✓  38 [tablet] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (25.1s)
+  ✓  41 [mobile] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (11.3s)
+  ✓  42 [tablet] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (5.0s)
+(node:55126) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:55135) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  43 [mobile] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (3.5s)
+  ✓  44 [mobile] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (10.3s)
+  ✓  45 [mobile] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (9.9s)
+  ✓  46 [mobile] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (16.7s)
+  ✓  48 [mobile] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (8.5s)
+  ✓  47 [mobile] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (10.9s)
+  ✓  49 [mobile] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (8.9s)
+  ✘  51 [mobile] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (9.3s)
+(node:55911) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  52 [mobile] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (11.9s)
+  ✓  53 [mobile] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (5.2s)
+  ✓  50 [mobile] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (20.6s)
+  ✓  55 [mobile] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (3.3s)
+  ✓  54 [mobile] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (10.1s)
+  ✓  57 [mobile] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (3.7s)
+  ✓  56 [mobile] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (26.9s)
+
+
+  1) [mobile] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images
+
+    Error: Failed to load resource: net::ERR_FILE_NOT_FOUND
+
+      22 |   })
+      23 |   page.on('console', (m) => {
+    > 24 |     if (m.type() === 'error') throw Error(m.text())
+         |                                     ^
+      25 |   })
+      26 |   await page.goto('./')
+      27 | })
+        at _Page.<anonymous> (/workspace/LifeOS-Codex/tests/e2e/living.spec.ts:24:37)
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByText('Local data reset.')
+    Expected: visible
+    Error: Test ended.
+
+    Call log:
+      - Expect "toBeVisible" getByText('Local data reset.') with timeout 5000ms
+      - waiting for getByText('Local data reset.')
+      - Test ended.
+
+
+      151 |   await p.getByRole('checkbox', { name: /I saved/ }).check()
+      152 |   await button(p, 'Confirm reset').click()
+    > 153 |   await expect(p.getByText('Local data reset.')).toBeVisible()
+          |                                                  ^
+      154 |   await p
+      155 |     .locator('input[type=file]')
+      156 |     .setInputFiles({
+        at /workspace/LifeOS-Codex/tests/e2e/living.spec.ts:153:50
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/living-folders-structured--44a36-rash-and-backup-with-images-mobile/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/living-folders-structured--44a36-rash-and-backup-with-images-mobile/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/living-folders-structured--44a36-rash-and-backup-with-images-mobile/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/living-folders-structured--44a36-rash-and-backup-with-images-mobile/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [mobile] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images
+  56 passed (4.1m)

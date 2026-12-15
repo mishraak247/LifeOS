@@ -1,0 +1,45 @@
+/* Final header layout: top-level controls remain stable as modules grow. */
+.header-inner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; min-height: 76px; }
+.header-inner .wordmark { white-space: nowrap; }
+.header-inner > nav { min-width: 0; flex-wrap: wrap; }
+.header-inner .tools { margin-left: 0; gap: 6px; justify-content: flex-end; }
+.header-inner .subnav { max-width: 100%; overflow-x: auto; scrollbar-width: thin; }
+.header-inner .subnav a { flex-shrink: 0; }
+.header-inner .groups { flex-wrap: wrap; }
+.header-inner .privacy { flex-shrink: 0; }
+.header-inner .sample-button { white-space: nowrap; }
+.header-inner .utilities .icon-button { min-width: 44px; }
+@media (min-width: 681px) and (max-width: 1150px) {
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding-block: 12px 0; }
+  .header-inner:has(.subnav) { padding-bottom: 0; }
+  .header-inner .wordmark { grid-column: 1; grid-row: 1; font-size: 1.35rem; }
+  .header-inner .tools { grid-column: 2; grid-row: 1; }
+  .header-inner > nav { grid-column: 1/-1; grid-row: 2; min-height: 0; gap: 8px; }
+  .header-inner .subnav { position: static; flex-basis: 100%; order: 3; }
+  .header-inner .groups a { min-height: 44px; padding-inline: 12px; }
+}
+@media (max-width: 680px) {
+  .header-inner { display: flex; justify-content: space-between; min-height: 68px; gap: 4px; }
+  .header-inner:has(.subnav) { padding-bottom: 0; }
+  .header-inner > nav { display: none; }
+  .header-inner .tools { margin-left: auto; gap: 2px; }
+  .header-inner .tools > .utilities { display: none; }
+  .header-inner .mobile-menu { display: inline-flex; margin: 0; }
+  .header-inner .privacy { min-width: 44px; }
+  .header-inner .sample-button { padding-inline: 9px; }
+  .header-inner .sample-button svg { display: none; }
+  .header-inner .wordmark { font-size: 1.2rem; gap: 5px; }
+  dialog .groups { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  dialog .groups a { justify-content: center; padding-inline: 6px; min-height: 44px; font-size: .84rem; }
+  dialog .subnav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  dialog .subnav a { padding-inline: 10px; white-space: normal; }
+  dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+}
+.offline-settings { display: grid; gap: 12px; margin-block: 16px; }
+.offline-settings .button { justify-self: start; white-space: normal; }
+
+@media (max-width: 365px) {
+  .header-inner .sample-button { width: 44px; min-width: 44px; padding: 0; }
+  .header-inner .sample-button svg { display: block; }
+  .header-inner .sample-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

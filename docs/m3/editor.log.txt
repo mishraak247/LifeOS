@@ -1,0 +1,2 @@
+PASS eight templates materialized as editable notes
+PASS italic, underline, strike, link, undo, redo, reload and duplication

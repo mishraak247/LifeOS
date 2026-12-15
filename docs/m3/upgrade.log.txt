@@ -1,0 +1,3 @@
+M2 wrote local product JPEG and exported v2
+M3 opened M2 storage and decoded the migrated photo
+PASS actual v2 import, JPEG and new note after Chromium restart

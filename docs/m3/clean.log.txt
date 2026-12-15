@@ -1,0 +1,23 @@
+added 282 packages in 15s
+
+> lifeos@0.4.0 build
+> vite build
+
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2490 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           1.50 kB │ gzip:   0.80 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2     36.93 kB
+dist/JS-LICENSES.md                                      61.84 kB
+dist/assets/index-D1gDlz4H.css                           36.03 kB │ gzip:   8.99 kB
+dist/assets/index-CCiWCxGI.js                         1,063.41 kB │ gzip: 329.66 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.59s
+Clean build matches production directory byte for byte

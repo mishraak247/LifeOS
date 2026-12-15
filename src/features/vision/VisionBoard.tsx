@@ -1,0 +1,121 @@
+import { useRef, useState, useEffect, type PointerEvent as ReactPointerEvent } from 'react'
+import { useSearchParams } from 'react-router'
+import { usePlanner } from '../../app/planner'
+import { compress, encode } from '../../db/assets'
+import type { Asset } from '../../db/living'
+import { BOARD_WIDTH, BOARD_HEIGHT, angle, clamp, duplicateBoard, moveLayer, moveSelection, newBoard, newLayer, reorder, resizeLayer, stickers, wrapText, type Board, type Layer, type Kind } from './domain'
+
+type Snapshot = { board: Board; assets: Asset[] }
+type Drag = { layer: Layer; start: { x: number; y: number }; mode: 'move' | 'resize'; pointer: number }
+const label = (l: Layer) => l.kind === 'photo' ? 'Photo' : l.kind === 'text' || l.kind === 'note' ? l.text.slice(0, 35) || l.kind : l.kind
+const colors = ['#efe8da', '#f9f5ed', '#d9e6d5', '#e7d4d5', '#dbe4ec', '#e7deed', '#f4dfa4', '#b8c9a3']
+function Photo({ asset, w, h }: { asset: Asset | undefined; w: number; h: number }) {
+  const ref = useRef<SVGImageElement>(null)
+  useEffect(() => {
+    const node = ref.current
+    if (!node || !asset) return
+    const url = URL.createObjectURL(asset.blob)
+    node.setAttribute('href', url)
+    return () => { node.removeAttribute('href'); URL.revokeObjectURL(url) }
+  }, [asset])
+  return <><rect width={w} height={h} rx={2} fill="#fffdf7" stroke="#d8cec0"/><image ref={ref} data-asset={asset?.id} x={8} y={8} width={Math.max(1,w-16)} height={Math.max(1,h-24)} preserveAspectRatio="xMidYMid slice"/></>
+}
+function Artwork({ layer: l, assets }: { layer: Layer; assets: Asset[] }) {
+  const w = l.width, h = l.height
+  if (l.kind === 'photo') return <Photo asset={assets.find(a=>a.id===l.asset)} w={w} h={h}/>
+  if (l.kind === 'tape') return <><rect width={w} height={h} fill={l.color} opacity=".78" rx={2}/><path d={`M0 ${h*.2}H${w}M0 ${h*.8}H${w}`} stroke="#fff" strokeOpacity=".4" strokeDasharray="4 4"/></>
+  if (l.kind === 'pin') return <><path d={`M${w*.6} ${h*.45}L${w*.8} ${h*.92}`} stroke="#70645a" strokeWidth={Math.max(2,w*.06)} strokeLinecap="round"/><ellipse cx={w*.45} cy={h*.35} rx={w*.34} ry={h*.27} fill={l.color}/><ellipse cx={w*.35} cy={h*.26} rx={w*.11} ry={h*.07} fill="#fff" opacity=".45"/></>
+  if (l.kind === 'sticker') return <text x={w/2} y={h/2} textAnchor="middle" dominantBaseline="central" fontSize={Math.min(w,h)*.84} fill={l.color}>{l.text}</text>
+  const fontSize = l.kind === 'note' ? Math.max(12, Math.min(26,w/8)) : Math.max(12, Math.min(48,h/2.5,w/5))
+  const padding = l.kind === 'note' ? 12 : 6
+  const lines = wrapText(l.text, Math.max(1,(w-padding*2)/(fontSize*.7)), Math.max(1,Math.floor((h-padding*2)/(fontSize*1.28))))
+  return <>{l.kind==='note' && <><rect x={3} y={5} width={w} height={h} fill="#42392f" opacity=".12" rx={3}/><rect width={w} height={h} fill={l.color} rx={3}/></>}<svg width={w} height={h} overflow="hidden"><text x={padding} y={padding+fontSize} fill={l.kind==='note'?'#322e29':l.color} fontFamily="system-ui, sans-serif" fontWeight={l.kind==='text'?600:400} fontSize={fontSize}>{lines.map((line,i)=><tspan key={i} x={padding} dy={i===0?0:fontSize*1.28}>{line}</tspan>)}</text></svg></>
+}
+async function exportPNG(svg: SVGSVGElement, board: Board, assets: Asset[]) {
+  const copy = svg.cloneNode(true) as SVGSVGElement
+  copy.querySelectorAll('[data-editor]').forEach(n=>n.remove())
+  copy.setAttribute('width', String(BOARD_WIDTH)); copy.setAttribute('height',String(BOARD_HEIGHT))
+  copy.removeAttribute('style'); copy.removeAttribute('class')
+  for (const img of copy.querySelectorAll('image')) {
+    const asset = assets.find(a=>a.id===img.getAttribute('data-asset'))
+    if (!asset) throw Error('A board image is unavailable.')
+    img.setAttribute('href',await encode(asset.blob)); img.removeAttribute('data-asset')
+  }
+  const xml = new XMLSerializer().serializeToString(copy)
+  const url = URL.createObjectURL(new Blob([xml], {type:'image/svg+xml;charset=utf-8'}))
+  try {
+    const image = new Image(); image.src=url; await image.decode()
+    const canvas=document.createElement('canvas'); canvas.width=BOARD_WIDTH; canvas.height=BOARD_HEIGHT
+    const ctx=canvas.getContext('2d'); if (!ctx) throw Error('Canvas unavailable.')
+    ctx.drawImage(image,0,0)
+    const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG export failed.')),'image/png'))
+    const download=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=download; a.download=(board.title.replace(/[\\/:*?"<>|]/g,'-').slice(0,100)||'vision-board')+'.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(download),30000)
+  } finally { URL.revokeObjectURL(url) }
+}
+export function VisionBoard() {
+  const {state,write,setError,error}=usePlanner()
+  const [params,setParams]=useSearchParams()
+  const board=state.visionBoards.find(b=>b.id===params.get('board'))??state.visionBoards[0]
+  const [selected,setSelected]=useState(''),[zoom,setZoom]=useState(60),[pan,setPan]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[preview,setPreview]=useState<Layer|null>(null)
+  const [batch,setBatch]=useState<string[]>([])
+  const [past,setPast]=useState<Snapshot[]>([]),[future,setFuture]=useState<Snapshot[]>([])
+  const svg=useRef<SVGSVGElement>(null),upload=useRef<HTMLInputElement>(null),drag=useRef<Drag|null>(null),locked=useRef(false),live=useRef<Layer|null>(null)
+  const layer=board?.layers.find(l=>l.id===selected)
+  function snapshot(b: Board): Snapshot { const ids=new Set(b.layers.flatMap(l=>l.asset?[l.asset]:[])); return {board:b,assets:state.assets.filter(a=>ids.has(a.id))} }
+  async function run(action:()=>Promise<boolean>) {
+    if(locked.current) return false
+    locked.current=true;setBusy(true);setMessage('');setError('')
+    try { const ok=await action(); if(ok)setMessage('Saved locally.'); return ok }
+    catch(e){setError(e instanceof Error?e.message:'Could not save vision board.');return false}
+    finally{locked.current=false;setBusy(false)}
+  }
+  async function replace(next: Board, added: Asset[]=[], record=true) {
+    if(!board)return false
+    const old=snapshot(board)
+    const ok=await run(()=>write(s=>{const i=s.visionBoards.findIndex(b=>b.id===next.id);if(i<0)throw Error('Board no longer exists.');if(JSON.stringify(s.visionBoards[i])!==JSON.stringify(board))throw Error('Board changed. Try again.');s.visionBoards[i]=next;for(const a of added)if(!s.assets.some(x=>x.id===a.id))s.assets.push(a)}))
+    if(ok&&record){setPast(p=>[...p.slice(-19),old]);setFuture([])}
+    return ok
+  }
+  function selectBoard(id:string){setBatch([]);setSelected('');setPast([]);setFuture([]);setParams({board:id})}
+  async function create(copy=false){const next=copy&&board?duplicateBoard(board):newBoard('Vision board '+(state.visionBoards.length+1));if(await run(()=>write(s=>{s.visionBoards.push(next)})))selectBoard(next.id)}
+  async function removeBoard(){if(!board||!window.confirm('Permanently delete this vision board? Export a backup first.'))return;const next=state.visionBoards.find(b=>b.id!==board.id);if(await run(()=>write(s=>{s.visionBoards=s.visionBoards.filter(b=>b.id!==board.id)})))selectBoard(next?.id??'')}
+  async function add(kind:Kind,asset?:Asset){if(!board)return;const next=newLayer(kind,board.layers.length,asset?.id);if(await replace({...board,layers:[...board.layers,next]},asset?[asset]:[]))setSelected(next.id)}
+  async function image(file:File){if(!board||locked.current)return; // Hold the lock during decoding so concurrent edits cannot invalidate the target.
+    locked.current=true;setBusy(true);setError('');let asset:Asset
+    try{asset=await compress(file)}catch{setError('Choose a valid JPEG, PNG or WebP image under 10 MB.');return}finally{locked.current=false;setBusy(false)}
+    await add('photo',asset)
+  }
+  function patch(next:Layer){if(board)void replace({...board,layers:board.layers.map(l=>l.id===next.id?next:l)})}
+  async function undo(redo=false){if(!board)return;const stack=redo?future:past, entry=stack.at(-1);if(!entry||entry.board.id!==board.id)return;const old=snapshot(board);if(await replace(entry.board,entry.assets,false)){if(redo){setFuture(f=>f.slice(0,-1));setPast(p=>[...p.slice(-19),old])}else{setPast(p=>p.slice(0,-1));setFuture(f=>[...f.slice(-19),old])}setSelected('');setBatch([])}}
+  function point(e:ReactPointerEvent<SVGSVGElement>){const matrix=svg.current?.getScreenCTM();return matrix?new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()):{x:0,y:0}}
+  function down(e:ReactPointerEvent<SVGSVGElement>){if(busy||pan||e.button!==0)return;const target=e.target as Element;const id=target.closest('[data-layer]')?.getAttribute('data-layer');const item=board?.layers.find(l=>l.id===id);if(!item){setSelected('');return}e.preventDefault();setSelected(item.id);drag.current={layer:item,start:point(e),mode:target.hasAttribute('data-resize')?'resize':'move',pointer:e.pointerId};live.current=null;e.currentTarget.setPointerCapture(e.pointerId)}
+  function moving(e:ReactPointerEvent<SVGSVGElement>){const d=drag.current;if(!d||d.pointer!==e.pointerId)return;const p=point(e),dx=p.x-d.start.x,dy=p.y-d.start.y;const next=d.mode==='move'?moveLayer(d.layer,dx,dy):resizeLayer(d.layer,dx,dy);live.current=next;setPreview(next)}
+  function end(e:ReactPointerEvent<SVGSVGElement>,cancel=false){const d=drag.current;if(!d||d.pointer!==e.pointerId)return;drag.current=null;const next=live.current;live.current=null;setPreview(null);if(!cancel&&next&&JSON.stringify(next)!==JSON.stringify(d.layer))patch(next)}
+  const batchIds=board?.layers.filter(l=>batch.includes(l.id)).map(l=>l.id)??[]
+  function shiftBatch(dx:number,dy:number){if(board&&batchIds.length)void replace({...board,layers:moveSelection(board.layers,batchIds,dx,dy)})}
+  async function duplicateBatch(){if(!board||!batchIds.length||board.layers.length+batchIds.length>250)return;const moved=moveSelection(board.layers,batchIds,25,25);const copies=moved.filter(l=>batchIds.includes(l.id)).map(l=>({...l,id:crypto.randomUUID()}));if(await replace({...board,layers:[...board.layers,...copies]})){setBatch(copies.map(l=>l.id));setSelected('')}}
+  async function deleteBatch(){if(!board||!batchIds.length||!confirm('Delete selected objects? You can undo while this board is open.'))return;if(await replace({...board,layers:board.layers.filter(l=>!batchIds.includes(l.id))})){setBatch([]);setSelected('')}}
+  return <section className="vision-page">
+    <div className="vision-heading"><div><h1>Vision board</h1><p>Make space for the life you imagine.</p></div><button className="button dark" disabled={busy} onClick={()=>void create()}>+ New board</button></div>
+    {error&&<p className="vision-message" role="alert">{error}</p>}{message&&<p className="vision-message" role="status">{message}</p>}
+    {!board?<div className="surface vision-empty"><div className="vision-empty-art" aria-hidden>✦</div><h2>Your future, on one canvas.</h2><p>Collect photographs, intentions and little reminders of what matters to you.</p><button className="button dark" disabled={busy} onClick={()=>void create()}>Create a vision board</button></div>:<>
+      <div className="surface vision-boardbar"><label>Board <select value={board.id} disabled={busy} onChange={e=>selectBoard(e.target.value)}>{state.visionBoards.map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><label>Title <input key={board.id+board.title} defaultValue={board.title} maxLength={160} disabled={busy} onBlur={e=>{const title=e.target.value.trim();if(title&&title!==board.title)void replace({...board,title});else e.target.value=board.title}}/></label><button className="button" disabled={busy} onClick={()=>void create(true)}>Duplicate</button><button className="button" disabled={busy} onClick={()=>void removeBoard()}>Delete board</button></div>
+      <div className="surface vision-toolbar" aria-label="Canvas tools">
+        <button className="button dark" disabled={busy} onClick={()=>upload.current?.click()}>＋ Photo</button><input ref={upload} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void image(f)}}/>
+        {(['text','note','sticker','tape','pin'] as const).map(k=><button className="button" key={k} disabled={busy} onClick={()=>void add(k)}>{k==='note'?'Sticky note':k[0]!.toUpperCase()+k.slice(1)}</button>)}
+        <span className="vision-divider"/><button className="button" disabled={busy||!past.length} onClick={()=>void undo()}>Undo</button><button className="button" disabled={busy||!future.length} onClick={()=>void undo(true)}>Redo</button><button className="button" disabled={busy||!!preview} onClick={()=>{if(svg.current)void run(async()=>{await exportPNG(svg.current!,board,state.assets);setMessage('PNG export requested.');return false})}}>Download PNG</button>
+      </div>
+      <div className="vision-workspace"><div className="surface vision-canvas-panel"><div className="vision-canvas-top"><span>1200 × 800 · {board.layers.length} objects</span><label>Zoom <input type="range" min="20" max="150" step="1" value={zoom} onChange={e=>setZoom(Number(e.target.value))}/>{zoom}%</label><button className="button" onClick={()=>{const view=svg.current?.parentElement;if(view)setZoom(clamp(Math.floor((Math.min((view.clientWidth-44)/BOARD_WIDTH,(view.clientHeight-44)/BOARD_HEIGHT))*100),20,150))}}>Fit</button><button className="button" aria-pressed={pan} onClick={()=>setPan(p=>!p)}>{pan?'Pan on':'Pan off'}</button></div><div className="vision-viewport"><svg ref={svg} className={'vision-canvas'+(pan?' vision-pan':'')} xmlns="http://www.w3.org/2000/svg" width={BOARD_WIDTH*zoom/100} height={BOARD_HEIGHT*zoom/100} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} onPointerDown={down} onPointerMove={moving} onPointerUp={end} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} aria-label="Vision board canvas" role="img">
+        <defs><pattern id="vision-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#766d60" opacity=".25"/></pattern><pattern id="vision-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#766d60" opacity=".2"/></pattern></defs>
+        <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={board.background}/>{board.pattern!=='plain'&&<rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={`url(#vision-${board.pattern})`}/>}
+        {board.layers.map(original=>{const l=preview?.id===original.id?preview:original;return <g key={l.id} data-layer={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><rect width={l.width} height={l.height} fill="transparent"/><Artwork layer={l} assets={state.assets}/></g>})}
+        {board.layers.filter(l=>batchIds.includes(l.id)&&l.id!==selected).map(l=><rect key={'batch-'+l.id} data-editor="true" transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`} width={l.width} height={l.height} fill="none" stroke="#416eab" strokeDasharray="5 4" strokeWidth={2} pointerEvents="none"/>)}
+        {layer&&(()=>{const l=preview?.id===layer.id?preview:layer;return <g data-editor="true" data-layer={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><rect width={l.width} height={l.height} fill="none" stroke="#416eab" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none"/><rect data-resize="true" x={l.width-12} y={l.height-12} width={24} height={24} fill="#fff" stroke="#416eab" strokeWidth={2} style={{cursor:'nwse-resize'}}/></g>})()}
+      </svg></div><p className="vision-hint">Drag objects to position them. Drag the selected corner to resize. Enable Pan to scroll on touch screens; use the controls to edit precisely.</p></div>
+      <aside className="surface vision-inspector"><h2>Board style</h2><div className="vision-swatches">{colors.map(c=><button key={c} aria-label={'Board color '+c} aria-pressed={board.background===c} style={{background:c}} disabled={busy} onClick={()=>void replace({...board,background:c})}/>)}</div><label>Custom background <input type="color" value={board.background} disabled={busy} onChange={e=>void replace({...board,background:e.target.value})}/></label><label>Paper <select value={board.pattern} disabled={busy} onChange={e=>void replace({...board,pattern:e.target.value as Board['pattern']})}><option value="plain">Plain</option><option value="dots">Dots</option><option value="grid">Grid</option></select></label>
+      <h2>Layers <small>front to back</small></h2><div className="vision-actions"><button className="button" disabled={busy||!board.layers.length} onClick={()=>{setBatch(board.layers.map(l=>l.id));setSelected('')}}>Select all</button><button className="button" disabled={!batchIds.length} onClick={()=>setBatch([])}>Clear selection</button></div><p className="hint">Check layers for batch movement or duplication.</p><div className="vision-batch-list">{[...board.layers].reverse().map(l=><label key={l.id}><input type="checkbox" checked={batch.includes(l.id)} onChange={e=>setBatch(old=>e.target.checked?[...old,l.id]:old.filter(id=>id!==l.id))}/>{label(l)}</label>)}</div>{batchIds.length>0&&<div className="vision-actions"><span>{batchIds.length} selected</span>{([['Left',-20,0],['Right',20,0],['Up',0,-20],['Down',0,20]] as const).map(([n,x,y])=><button key={n} className="button" disabled={busy} onClick={()=>shiftBatch(x,y)}>{n}</button>)}<button className="button" disabled={busy||board.layers.length+batchIds.length>250} onClick={()=>void duplicateBatch()}>Duplicate selected</button><button className="button" disabled={busy} onClick={()=>void deleteBatch()}>Delete selected</button></div>}<div className="vision-layers">{[...board.layers].reverse().map(l=><button key={l.id} aria-pressed={selected===l.id} disabled={busy} onClick={()=>setSelected(l.id)}><span>{l.kind}</span>{label(l)}</button>)}{!board.layers.length&&<p>Add a photo or a note to begin.</p>}</div>
+      {layer&&<div className="vision-properties" key={layer.id+JSON.stringify(layer)}><h2>Edit {layer.kind}</h2>{(layer.kind==='text'||layer.kind==='note')&&<label>Text<textarea defaultValue={layer.text} maxLength={2000} disabled={busy} onBlur={e=>{if(e.target.value!==layer.text)patch({...layer,text:e.target.value})}}/></label>}{layer.kind==='sticker'&&<label>Sticker<select value={layer.text} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{stickers.map(s=><option key={s}>{s}</option>)}</select></label>}{layer.kind!=='photo'&&<label>Color <input type="color" value={layer.color} disabled={busy} onChange={e=>patch({...layer,color:e.target.value})}/></label>}<div className="vision-numbers">{(['x','y','width','height','rotation'] as const).map(k=><label key={k}>{k==='rotation'?'Rotation (°)':k}<input type="number" defaultValue={layer[k]} disabled={busy} onBlur={e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||!e.target.value){e.target.value=String(layer[k]);return}const v=k==='rotation'?angle(n):clamp(Math.round(n),k==='width'||k==='height'?24:0,k==='x'?BOARD_WIDTH-20:k==='y'?BOARD_HEIGHT-20:k==='width'?BOARD_WIDTH:BOARD_HEIGHT);if(v!==layer[k])patch({...layer,[k]:v});else e.target.value=String(v)}}/></label>)}</div><div className="vision-actions"><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,1)})}>Bring forward</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,-1)})}>Send back</button><button className="button" disabled={busy} onClick={()=>{const l={...moveLayer(layer,25,25),id:crypto.randomUUID()};void replace({...board,layers:[...board.layers,l]}).then(ok=>{if(ok)setSelected(l.id)})}}>Duplicate object</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:board.layers.filter(l=>l.id!==layer.id)}).then(ok=>{if(ok)setSelected('')})}>Delete object</button></div></div>}
+      </aside></div>
+    </>}
+  </section>
+}

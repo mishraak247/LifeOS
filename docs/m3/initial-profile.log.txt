@@ -1,0 +1,6 @@
+Restore through commit 5057 ms
+Home reload 3348 ms
+Render Tasks 526 ms
+Search 172 ms
+Save one edit 1811 ms
+Next agenda week 749 ms

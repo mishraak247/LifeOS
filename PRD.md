@@ -1,0 +1,10 @@
+# Product requirements
+LifeOS is a private personal planner for desktop and mobile. Users should be able to organize an entire day from one calm dashboard, without accounts or subscriptions. Core: Home, Tasks, Calendar, Work, Care, Groceries & Meals, Notebook, Finance, Vision Board. Habits are part of Care. Goals, fitness, journal, focus and AI are later enhancements, not confirmed competitor features. Primary journey: create task → schedule → complete → see progress → reload with data intact. Secondary journeys: plan meals and generate grocery list; record expense and see monthly totals; write a note; assemble vision board. Default locale from browser, editable currency (INR available), week start and timezone. Success: all core journeys pass browser tests, no required network after first successful offline installation, export/import round trip preserves records, keyboard navigation works. Non-goals: medical advice, bank integration, collaboration and mandatory AI in first release.
+
+## Product expansion
+
+Aim for a complete free, open-source personal planner. Use the six reference screens in RESEARCH.md for hierarchy and density while retaining original artwork and local privacy. Day contains Today, Tasks, Calendar, Work and eventually Timer. Health covers Self-care, Habits, Trackers, Fitness and Products. Home & Money groups Groceries, Meals and Money. Notes groups Notebook, Vision board and proposed Rules. Only expose functional routes. Global search, quick creation, notifications, theme and settings should follow available local capabilities. Preserve M1 history and backwards import compatibility. Verify each milestone before implementing the next.
+
+## M3 release scope
+
+The active groups are Day, Health, Home & Money and Notes. Shopping, cooking and writing use local data. Inventory changes require a separate decision at purchase. Meal slots are user-named within a day. Notes can reference one task and one project. Files remain local and move between devices only through an explicit backup. Finance and the canvas editor are outside M3.

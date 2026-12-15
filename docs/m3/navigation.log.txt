@@ -1,0 +1,1 @@
+PASS mobile notebook and settings switched 30 times, image decoded after reload, zero console or page errors

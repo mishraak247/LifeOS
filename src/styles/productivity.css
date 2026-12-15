@@ -1,0 +1,56 @@
+.productivity-module {display:grid;gap:var(--gap);min-width:0}
+.productivity-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+.productivity-module .panel {display:grid;gap:14px;min-width:0}
+.focus-card {justify-items:center;text-align:center}
+.focus-card .flow {justify-content:center;flex-wrap:wrap}
+.focus-card .editor {width:100%;text-align:left}
+.focus-ring {width:min(100%,280px);aspect-ratio:1;border-radius:50%;padding:12px;background:conic-gradient(var(--sage) var(--focus-progress),var(--wash) 0);display:grid;place-items:center}
+.focus-ring>div {width:100%;height:100%;border-radius:50%;background:var(--surface);display:grid;place-content:center;gap:8px;text-align:center}
+.focus-ring strong {font-size:clamp(2.4rem,7vw,4.2rem);font-variant-numeric:tabular-nums;font-weight:640;letter-spacing:-.06em}
+.focus-stats {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.focus-stats>div {background:var(--wash);border-radius:12px;padding:14px;display:grid;gap:8px}
+.focus-stats strong {font-size:1.6rem}
+.productivity-row,.reminder-row {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}
+.productivity-row>div,.reminder-row>div:first-child {display:grid;gap:4px;min-width:0}
+.rule-description {white-space:pre-wrap;overflow-wrap:anywhere}
+.rule-card .line {justify-content:space-between;flex-wrap:wrap}
+.productivity-module progress {width:100%;accent-color:var(--pine)}
+.drawing-editor {display:grid;gap:12px;min-width:0}
+.drawing-toolbar,.drawing-editor .flow {flex-wrap:wrap}
+.drawing-toolbar label {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.drawing-toolbar input[type=color] {width:42px;padding:3px;min-height:36px}
+.drawing-toolbar input[type=range] {width:100px;min-width:0}
+.drawing-paper {width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;border:1px solid var(--border);border-radius:12px;background:#fffdf8;user-select:none}
+@media(max-width:740px){.productivity-grid {grid-template-columns:1fr}.reminder-row{align-items:flex-start;flex-direction:column}}
+
+/* Distraction-free flip clock: independent view of the existing timer. */
+.flip-clock {width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,2vw,24px);container-type:inline-size;max-width:920px;min-width:0}
+.flip-card {position:relative;aspect-ratio:1;background:#202020;color:#c3c3c3;border-radius:7%;overflow:hidden;isolation:isolate;perspective:700px;font-family:Arial,Helvetica,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;font-size:36cqw;letter-spacing:-.055em;line-height:1}
+.flip-card[data-wide=true] {font-size:26cqw}
+.flip-half {position:absolute;inset-inline:0;height:50%;overflow:hidden;display:block;pointer-events:none}
+.flip-half>span {position:absolute;inset-inline:0;height:200%;display:grid;place-items:center;padding-inline-end:.055em}
+.flip-top,.flip-motion {top:0;background:#202020}
+.flip-top>span,.flip-motion>span {top:0}
+.flip-bottom {bottom:0;background:#242424}
+.flip-bottom>span {bottom:0}
+.flip-card::after {content:'';position:absolute;inset-inline:0;top:50%;height:clamp(2px,.45cqw,5px);background:#080808;transform:translateY(-50%);z-index:3}
+.flip-motion {transform-origin:bottom;animation:focus-flip .32s ease-out both;backface-visibility:hidden;z-index:2}
+@keyframes focus-flip {from{transform:rotateX(-82deg);filter:brightness(.62)}to{transform:rotateX(0);filter:brightness(1)}}
+dialog.focus-display {position:fixed;inset:0;margin:0;width:100%;max-width:none;height:100%;height:100dvh;max-height:none;border:0;border-radius:0;background:#000;color:#eee;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box;overflow:auto}
+dialog.focus-display[open] {display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;gap:12px}
+dialog.focus-display::backdrop {background:#000}
+.focus-display-toolbar,.focus-display-footer {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.85rem;color:#bbb}
+.focus-display-toolbar>span {overflow-wrap:anywhere;max-width:65ch}
+.focus-display button {font:inherit;cursor:pointer;color:#eee;background:#202020;border:1px solid #454545;border-radius:999px;padding:10px 16px;min-height:44px}
+.focus-display button:focus-visible {outline:2px solid #fff;outline-offset:4px}
+.focus-display button:disabled {opacity:.45;cursor:not-allowed}
+.focus-display-main {display:grid;align-content:center;justify-items:center;gap:clamp(12px,4vh,36px);min-width:0}
+.focus-display-main .flip-clock {width:min(88vw,calc(100dvh * 1.1),1100px);max-width:100%}
+.focus-display .focus-display-action {width:60px;height:60px;padding:0;background:#f5f5f5;color:#73737b;border:0;font-size:1.55rem;display:grid;place-items:center}
+.focus-display-status {font-size:.85rem;color:#bcbcbc}
+.focus-display-footer label {display:flex;align-items:center;gap:8px;min-height:44px}
+@media (max-width:600px) and (orientation:portrait) {.focus-display-main .flip-clock {width:100%}.focus-display-toolbar>span {max-width:55%;font-size:.8rem}}
+@media (max-height:480px) and (orientation:landscape) {.focus-display-main {gap:8px}.focus-display-main .flip-clock {width:min(88vw,calc(100dvh * .95))}.focus-display .focus-display-action {height:44px;width:44px}.focus-display-status {display:none}}
+@media (prefers-reduced-motion:reduce) {.flip-motion {animation:none}}
+[data-reduce=true] .flip-motion {animation:none}
+.ambient-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;width:100%;justify-content:center}.ambient-controls label{display:grid;gap:4px;min-width:0}.ambient-controls input[type=range]{max-width:130px}.focus-fullscreen-content{display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;gap:12px;min-height:100%;background:#000;color:#eee}.focus-fullscreen-content:fullscreen{padding:16px;box-sizing:border-box;overflow:auto}.focus-display[open]{grid-template-rows:1fr!important}.focus-task-totals{display:grid;gap:6px;text-align:left}.focus-task-totals p{margin:0}

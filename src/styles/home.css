@@ -1,0 +1,231 @@
+.hero {
+  background: #fffbf1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 39% auto;
+  align-items: center;
+  min-height: 196px;
+  padding: 32px clamp(24px, 3.4vw, 48px);
+}
+.landscape {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  max-width: 51%;
+  mask-image: linear-gradient(to right, transparent, black 22%);
+  object-fit: cover;
+  object-position: 80% bottom;
+}
+.salutation h1 { display: flex; align-items: center; gap: 13px; }
+.moon { color: #75698b; fill: var(--lavender); width: 34px; height: 34px; stroke-width: 1.4; }
+.salutation time { display: block; font-size: 1.0625rem; margin-top: 10px; color: #5f5b53; }
+.progress { display: flex; align-items: center; gap: 15px; }
+.progress-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 70px;
+  aspect-ratio: 1;
+  font-size: 1.13rem;
+  font-weight: 640;
+  letter-spacing: -.04em;
+}
+.progress-dial svg { position: absolute; inset: 0; }
+.progress-dial span { color: #726e65; }
+.track { stroke: #e8e3d6; }
+.value { stroke: #79936e; stroke-linecap: round; }
+.progress p { font-size: .9rem; color: var(--muted); margin-top: 5px; }
+
+.week-strip { margin: 24px 0 28px; }
+.week-tools, .week-actions, .month { display: flex; align-items: center; }
+.week-tools { justify-content: space-between; gap: 4px; margin-bottom: 12px; }
+.month { min-height: 44px; gap: 9px; font-size: 1.25rem; font-weight: 660; letter-spacing: -.03em; text-align: left; }
+.month svg { width: 18px; height: 18px; }
+.today { margin-right: 8px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
+.day {
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  height: 88px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  position: relative;
+}
+.weekday { font-size: .875rem; font-weight: 510; color: var(--muted); }
+.day-number { font-size: 1.375rem; line-height: 1.15; font-weight: 650; letter-spacing: -.035em; }
+.day[aria-current=date] { border-color: var(--pine); }
+.day[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.day[aria-pressed=true] .weekday { color: var(--surface); }
+.item-dot { width: 5px; height: 5px; background: var(--sage); position: absolute; bottom: 7px; border-radius: 50%; }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+.day-card { --accent: var(--sage); }
+.tasks { --accent: var(--lavender); }
+.care { --accent: var(--peach); }
+.day-card h2 > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  width: 100%;
+  padding: 20px 22px;
+  border-radius: var(--radius);
+}
+.icon-box {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  height: 36px;
+  width: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 60%, var(--surface));
+}
+.icon-box svg { width: 20px; height: 20px; }
+.count {
+  font-size: .8125rem;
+  font-weight: 560;
+  line-height: 22px;
+  text-align: center;
+  min-width: 23px;
+  padding-inline: 6px;
+  color: var(--muted);
+  border-radius: 20px;
+  background: var(--wash);
+}
+.fold { margin-left: auto; width: 18px; height: 18px; color: var(--muted); transition: transform var(--speed); }
+[aria-expanded=true] .fold { transform: rotate(180deg); }
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  min-height: 200px;
+  padding: 0 16px 34px;
+}
+.empty p, .upcoming p { font-size: .9375rem; line-height: 1.4; color: var(--muted); }
+.plan-list { padding: 0 22px 20px; min-height: 200px; }
+.plan-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: .9375rem;
+  min-height: 56px;
+  padding-block: 10px;
+  border-top: 1px solid var(--wash);
+}
+.plan-list time { flex: none; color: var(--pine); min-width: 72px; font-size: .875rem; font-weight: 570; }
+.check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  border: 1.5px solid #948f84;
+}
+.done { color: var(--muted); }
+.done span:last-child { text-decoration: line-through; }
+.done .check { background: var(--accent); color: var(--ink); border: none; }
+.done svg { width: 14px; height: 14px; stroke-width: 2.5; }
+
+.upcoming {
+  --accent: var(--butter);
+  margin-top: var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 22px;
+}
+.upcoming p { padding-left: 20px; margin-left: 10px; border-left: 1px solid var(--border); }
+.view-all { margin-left: auto; display: flex; align-items: center; gap: 9px; font-size: .875rem; font-weight: 570; }
+.view-all svg { width: 18px; height: 18px; transition: transform var(--speed); }
+
+@media (hover: hover) {
+  .day[aria-pressed=false]:hover, .upcoming:hover { border-color: #aaa394; background: #fffcf2; }
+  .month:hover, .day-card h2 > button:hover, .day-card h2 > button:hover .fold { color: var(--pine); }
+  .upcoming:hover svg { transform: translateX(2px); }
+}
+@media (max-width: 1120px) {
+  .hero { min-height: 180px; grid-template-columns: 39% auto; }
+  .landscape { max-width: 44%; object-position: 64% bottom; }
+  .progress-dial { width: 58px; }
+  .progress { gap: 10px; }
+}
+@media (max-width: 940px) {
+  .hero { grid-template-columns: 57% auto; grid-template-rows: auto auto; padding: 26px 28px; gap: 22px; }
+  .landscape { max-width: 58%; object-position: 80% bottom; }
+  .salutation h1 { font-size: 1.9rem; }
+  .salutation time { margin-top: 6px; font-size: 1rem; }
+  .progress { grid-row: 2; }
+  .progress-dial { width: 50px; font-size: .9375rem; }
+  .progress p { margin-top: 2px; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .days { gap: 8px; }
+  .day { height: 78px; }
+  .empty, .plan-list { min-height: 178px; }
+  .week-strip { margin: 16px 0 20px; }
+  .care { grid-column: 1 / -1; }
+  .care .empty { flex-direction: row; min-height: 120px; padding-block: 0 26px; }
+}
+@media (min-width: 681px) and (max-width: 745px) {
+  .landscape { max-width: 52%; object-position: 68% bottom; }
+  .salutation h1 { font-size: 1.8rem; }
+}
+@media (max-width: 680px) {
+  .hero { grid-template-columns: 1fr; padding: 20px; gap: 36px; min-height: 202px; }
+  .landscape {
+    height: 65%;
+    max-width: 56%;
+    object-position: 69% bottom;
+    mask-image: linear-gradient(to right, transparent, black 19%), linear-gradient(to bottom, transparent, black 15%);
+    mask-composite: intersect;
+  }
+  .salutation h1 { font-size: 1.75rem; gap: 9px; }
+  .salutation h1 > * { height: 28px; width: 28px; }
+  .salutation time { font-size: .9375rem; }
+  .progress { gap: 8px; }
+  .progress h2, .progress p { font-size: .813rem; }
+  .progress-dial { width: 43px; font-size: .8125rem; }
+  .week-strip { margin: 12px 0 18px; }
+  .week-tools { margin-bottom: 8px; }
+  .week-actions { margin-right: -10px; }
+  .month { font-size: 1rem; gap: 5px; }
+  .month svg { width: 16px; }
+  .today { margin-right: 0; font-size: .8125rem; padding-inline: 12px; }
+  .days { gap: 5px; }
+  .day { height: 68px; border-radius: 11px; }
+  .weekday { font-size: .75rem; }
+  .day-number { font-size: 1.125rem; }
+  .item-dot { bottom: 5px; width: 4px; height: 4px; }
+  .cards { grid-template-columns: 1fr; }
+  .day-card h2 > button, .upcoming { padding: 16px; }
+  .empty, .care .empty { min-height: 124px; flex-direction: row; padding: 0 16px 22px; gap: 12px; }
+  .empty img { width: 88px; height: auto; }
+  .empty p, .upcoming p { font-size: .875rem; }
+  .plan-list { min-height: 0; padding: 0 16px 12px; }
+  .upcoming { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; }
+  .upcoming .icon-box { grid-row: 1; }
+  .upcoming .view-all { grid-row: 1; grid-column: 3; }
+  .upcoming p { grid-column: 2 / -1; margin: 0; padding: 0; border: none; }
+}
+@media (max-width: 420px) {
+  .landscape { height: 58%; max-width: 53%; }
+  .hero { padding: 18px 16px; }
+}
+@media (max-width: 360px) {
+  .hero { padding-inline: 12px; }
+  .landscape { height: 48%; max-width: 45%; }
+  .salutation h1 { font-size: 1.55rem; }
+  .month { font-size: .93rem; }
+  .days { gap: 3px; }
+  .weekday { font-size: .69rem; }
+}
