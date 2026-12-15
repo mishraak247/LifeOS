@@ -1,4 +1,5 @@
 import { migratePhotos } from './assets'
+import { bufferAsset, decodeAsset, decodeDraft, type StoredAsset, type StoredDraft } from './binary-storage'
 import { checked } from './schema'
 import Dexie, { type Table } from 'dexie'
 import { maxNotebookDrafts, maxNotebookDraftBytes, maxNotebookDraftTotal, notebookDraftBytes, validNotebookDraftKey, type NotebookDraft, type NotebookDraftEpoch } from './notebook-drafts'
@@ -12,7 +13,7 @@ async function reconcile<T, K>(table: Table<T, K>, before: T[], after: T[], key:
     const id = JSON.stringify(key(row))
     const old = previous.get(id)
     previous.delete(id)
-    return table.name === 'assets' || !old || JSON.stringify(old) !== JSON.stringify(row)
+    return !old || JSON.stringify(old) !== JSON.stringify(row)
   })
   if (previous.size) await table.bulkDelete([...previous.values()].map(key))
   if (changed.length) await table.bulkPut(changed)
@@ -83,11 +84,12 @@ export class PlannerDB extends Dexie {
       .upgrade(async (tx) => {
         const products = await tx.table('products').toArray()
         const assets = migratePhotos(products)
-        await tx.table('assets').bulkPut(assets)
+        await tx.table('assets').bulkPut(await Dexie.waitFor(Promise.all(assets.map(bufferAsset))))
         await tx.table('products').bulkPut(products)
         const data = blank()
         for (const name of Object.keys(data))
           if (name !== 'settings' && name !== 'trash' && !name.startsWith('money') && name !== 'visionBoards' && name !== 'goals' && !['advancedTrackers', 'supplements', 'workoutPlans', 'workoutSessions', 'focusRuns', 'reminders', 'principles'].includes(name)) Object.assign(data, { [name]: await tx.table(name).toArray() })
+        data.assets = (await tx.table<StoredAsset>('assets').toArray()).map(decodeAsset)
         data.settings = (await tx.table('settings').get('local'))?.value ?? defaults
         validate(data)
       })
@@ -100,7 +102,7 @@ export class PlannerDB extends Dexie {
     this.version(11).stores({ trash: 'id,expiresAt' })
   }
 
-  private get notebookDrafts() { return this.table<NotebookDraft, [string, string]>('notebookDrafts') }
+  private get notebookDrafts() { return this.table<StoredDraft, [string, string]>('notebookDrafts') }
   private get notebookDraftFences() { return this.table<{ key: string; epoch: string }, string>('notebookDraftFences') }
   private async readNotebookEpoch(noteId: string): Promise<NotebookDraftEpoch> {
     const [global, note] = await this.notebookDraftFences.bulkGet(['global', 'note:' + noteId])
@@ -114,14 +116,14 @@ export class PlannerDB extends Dexie {
     const bytes = notebookDraftBytes(draft)
     if (bytes > maxNotebookDraftBytes) return false
     const { noteId, owner, stamp, base, body } = draft
-    const clean = { noteId, owner, stamp, base, body, assets: draft.assets.map(({ id, blob }) => ({ id, blob })) }
+    const clean: StoredDraft = { noteId, owner, stamp, base, body, assets: await Promise.all(draft.assets.map(bufferAsset)) }
     return this.transaction('rw', [this.notebookDrafts, this.notebookDraftFences, this.table('notes')], async () => {
       const note = await this.table('notes').get(noteId)
       const fence = await this.readNotebookEpoch(noteId)
       if (!note || note.trash || fence.global !== expected.global || fence.note !== expected.note) return false
       if (await this.notebookDrafts.count() > maxNotebookDrafts) return false
       const others = (await this.notebookDrafts.toArray()).filter(row => row.noteId !== noteId || row.owner !== owner)
-      if (others.length >= maxNotebookDrafts || others.reduce((sum, row) => sum + notebookDraftBytes(row), bytes) > maxNotebookDraftTotal) return false
+      if (others.length >= maxNotebookDrafts || others.reduce((sum, row) => sum + notebookDraftBytes(decodeDraft(row)), bytes) > maxNotebookDraftTotal) return false
       await this.notebookDrafts.put(clean)
       return true
     })
@@ -129,7 +131,7 @@ export class PlannerDB extends Dexie {
   async listNotebookDrafts(noteId: string) {
     if (!validNotebookDraftKey(noteId)) return []
     return (await this.notebookDrafts.where('noteId').equals(noteId).limit(maxNotebookDrafts).toArray())
-      .filter(row => notebookDraftBytes(row) <= maxNotebookDraftBytes)
+      .map(decodeDraft).filter(row => notebookDraftBytes(row) <= maxNotebookDraftBytes)
   }
   async dropNotebookDraft(noteId: string, owner: string, stamp: string) {
     if (![noteId, owner, stamp].every(validNotebookDraftKey)) return false
@@ -163,7 +165,7 @@ export class PlannerDB extends Dexie {
         meals: await this.table('meals').toArray(),
         notes: await this.table('notes').toArray(),
         folders: await this.table('folders').toArray(),
-        assets: await this.table('assets').toArray(),
+        assets: (await this.table<StoredAsset>('assets').toArray()).map(decodeAsset),
 
         products: await this.table('products').toArray(),
         events: await this.table('events').toArray(),
@@ -197,6 +199,13 @@ export class PlannerDB extends Dexie {
     if (backupBytes(data) > maxBytes)
       throw Error('This change exceeds the 100 MiB backup limit. Remove photos or shorten the record.')
     const revision = this.revision
+    // Convert before opening the IndexedDB transaction: awaiting Blob reads
+    // inside an ordinary IDB transaction may let the transaction auto-close.
+    // Unchanged assets retain their keys and are not rewritten on edits.
+    const beforeAssets = new Map(this.snapshot.assets.map(a=>[a.id,a.blob]))
+    const afterIds = new Set(data.assets.map(a=>a.id))
+    const removedAssets = [...beforeAssets.keys()].filter(id=>!afterIds.has(id))
+    const changedAssets = await Promise.all(data.assets.filter(a=>beforeAssets.get(a.id)!==a.blob).map(bufferAsset))
     await this.transaction('rw', this.tables, async () => {
       const config = await this.table('settings').get('local')
       if ((config?.revision ?? 0) !== revision)
@@ -241,7 +250,8 @@ export class PlannerDB extends Dexie {
       }
       await reconcile(this.table('notes'), this.snapshot.notes, data.notes, (r) => r.id)
       await reconcile(this.table('folders'), this.snapshot.folders, data.folders, (r) => r.id)
-      await reconcile(this.table('assets'), this.snapshot.assets, data.assets, (r) => r.id)
+      if (removedAssets.length) await this.table('assets').bulkDelete(removedAssets)
+      if (changedAssets.length) await this.table('assets').bulkPut(changedAssets)
       await reconcile(this.table('products'), this.snapshot.products, data.products, (r) => r.id)
       await reconcile(this.table('events'), this.snapshot.events, data.events, (r) => r.id)
       await reconcile(this.table('projects'), this.snapshot.projects, data.projects, (r) => r.id)

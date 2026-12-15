@@ -44,3 +44,43 @@ test('unavailable service worker API disables installation without disabling the
   await page.reload()
   await expect(body).toHaveText('Saved without service worker')
 })
+
+
+test('image recovery remains durable when IndexedDB rejects Blob storage',async({page})=>{
+  await page.addInitScript(()=>{
+    const put=IDBObjectStore.prototype.put
+    const add=IDBObjectStore.prototype.add
+    const containsBlob=(v:unknown):boolean=>v instanceof Blob || (v!==null&&typeof v==='object'&&!(v instanceof ArrayBuffer)&&Object.values(v).some(containsBlob))
+    IDBObjectStore.prototype.put=function(...args:Parameters<typeof put>){
+      if(containsBlob(args[0]))throw new DOMException('Synthetic Blob serialization rejection','UnknownError')
+      return put.apply(this,args)
+    }
+    IDBObjectStore.prototype.add=function(...args:Parameters<typeof add>){
+      if(containsBlob(args[0]))throw new DOMException('Synthetic Blob serialization rejection','UnknownError')
+      return add.apply(this,args)
+    }
+  })
+  await page.goto('./#/notebook')
+  await page.getByRole('button',{name:'New note',exact:true}).click()
+  const body=page.getByRole('textbox',{name:'Note body'})
+  await body.fill('Original text')
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  await page.evaluate(()=>{
+    const put=IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put=function(...args:Parameters<typeof put>){
+      if(this.name==='settings')throw new DOMException('Synthetic write failure','QuotaExceededError')
+      return put.apply(this,args)
+    }
+  })
+  await page.getByLabel('Notebook image').setInputFiles('tests/fixtures/garden.png')
+  await expect(body.locator('img')).toHaveCount(1)
+  await expect(page.getByText(/Save failed.*Local recovery copy with images available/)).toBeVisible()
+  await page.reload()
+  const recovery=page.getByRole('region',{name:'Notebook image recovery drafts'})
+  await expect(recovery).toContainText('1 staged image')
+  await recovery.getByRole('button',{name:'Recover image draft'}).click()
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  await page.reload()
+  await expect(body.locator('img')).toBeVisible()
+  expect(await body.locator('img').evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth})).toBeGreaterThan(0)
+})

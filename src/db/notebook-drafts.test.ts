@@ -88,3 +88,31 @@ test('soft delete and same-ID restore fence older text and image editors but pre
   await expect(a.save({...initial, notes: [{...note, title:'Stale overwrite'}]})).rejects.toThrow(/another tab/i)
   expect((await b.load()).notes[0]?.title).toBe(note.title)
 })
+
+
+test('legacy Blob and new binary rows both load, new writes preserve exact image bytes', async()=>{
+  const [a,b]=pair(),{initial,note,d}=await seed(a)
+  const image=crypto.randomUUID(), legacy=crypto.randomUUID()
+  const body={type:'doc',content:[{type:'image',attrs:{src:image}},{type:'image',attrs:{src:legacy}}]}
+  const first={id:image,blob:new Blob([Uint8Array.of(1,2,3,255)],{type:'image/png'})}
+  const second={id:legacy,blob:new Blob([Uint8Array.of(4,5,6)],{type:'image/jpeg'})}
+  await a.save({...initial,notes:[{...note,doc:body}],assets:[first,second]})
+  const raw=await a.table('assets').get(image)
+  expect(raw.blob).toBeUndefined()
+  expect([...new Uint8Array(raw.bytes)]).toEqual([1,2,3,255])
+  // Simulate the exact disk shape used by earlier releases.
+  await a.table('assets').put(second)
+  await a.table('notebookDrafts').put({...d,owner:'legacy'})
+  const state=await b.load(true)
+  expect(await state.assets.find(x=>x.id===image)?.blob.arrayBuffer()).toEqual(await first.blob.arrayBuffer())
+  expect(await state.assets.find(x=>x.id===legacy)?.blob.arrayBuffer()).toEqual(await second.blob.arrayBuffer())
+  expect((await b.listNotebookDrafts(note.id))[0]?.assets[0]?.blob.type).toBe('image/png')
+  expect(await b.stageNotebookDraft(d,await b.getNotebookEpoch(note.id))).toBe(true)
+  const stored=await b.table('notebookDrafts').get([note.id,d.owner])
+  expect(stored.assets[0].blob).toBeUndefined()
+  expect(await (await b.listNotebookDrafts(note.id)).find(x=>x.owner===d.owner)?.assets[0]?.blob.text()).toBe('stored bytes')
+  // A metadata-only save must not rewrite the unrelated historical photo.
+  await b.save({...state,notes:[{...state.notes[0]!,title:'Renamed'}]})
+  expect((await b.table('assets').get(legacy)).blob).toBeInstanceOf(Blob)
+  expect((await a.load()).notes[0]?.title).toBe('Renamed')
+})
