@@ -7,6 +7,7 @@ const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': '
 export function PlannerTrash() {
   const { state, write } = usePlanner()
   const [, refresh] = useState(0)
+  const [restoreMessage, setRestoreMessage] = useState('')
   useEffect(() => {
     if (!state.trash.length) return
     const now = Date.now()
@@ -25,7 +26,7 @@ export function PlannerTrash() {
         const title = trashTitle(row)
         return <li key={row.id}>
           <span><strong>{title}</strong><br /><small>{labels[row.payload.kind]} · Expires <time dateTime={new Date(row.expiresAt).toISOString()}>{new Date(row.expiresAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</time></small></span>
-          <button className="button" aria-label={'Restore ' + title} onClick={() => void write(s => restoreTrash(s, row.id))}>Restore</button>
+          <button className="button" aria-label={'Restore ' + title} onClick={() => { setRestoreMessage(''); void write(s => restoreTrash(s, row.id)).then(ok => { if(ok) setRestoreMessage(title + ' restored.') }) }}>Restore</button>
           <button className="text-button danger" aria-label={'Permanently delete ' + title} onClick={() => {
             if (confirm('Permanently remove this recovery entry? This cannot be undone.')) void write(s => permanentlyRemove(s, row.id))
           }}>Delete permanently</button>
@@ -34,6 +35,7 @@ export function PlannerTrash() {
     </ul>
   )
   return <>
+    <p role="status">{restoreMessage}</p>
     <p className="hint">Recently deleted items can be restored for 30 days. Linked records must still be available.</p>
     <section aria-label="Recently deleted tasks and groceries"><h3>Tasks and groceries</h3>{render(basic)}</section>
     <section aria-label="Recently deleted projects and Notebook records"><h3>Projects and Notebook</h3>{render(linked)}</section>
