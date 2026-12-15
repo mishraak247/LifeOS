@@ -20,9 +20,9 @@ import {
   Redo,
 } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
-import { attachImage, compress } from '../../db/assets'
+import { attachImage, compress, encode } from '../../db/assets'
 import { checkDocument, safeLink, textExtensions } from '../../db/document'
-import { readDraft, storeDraft, removeDraft, type NoteDraft } from './draft'
+import { readDraft, readDrafts, storeDraft, removeDraft, type NoteDraft } from './draft'
 import type { Note, Asset } from '../../db/living'
 export function Paper({ note }: { note: Note }) {
   const { state, write, setError } = usePlanner()
@@ -31,7 +31,8 @@ export function Paper({ note }: { note: Note }) {
     retrySave = useRef<() => void>(() => undefined),
     [editor, bind] = useState<Editor>(),
     [status, report] = useState('Saved'),
-    [recovery, setRecovery] = useState(() => readDraft(note.id)),
+    [recoveries, setRecoveries] = useState(() => readDrafts(note.id)),
+    recovered = useRef<NoteDraft | undefined>(undefined),
     [draftStatus, setDraftStatus] = useState(''),
     [, paint] = useState(0)
   const [session] = useState(() => ({
@@ -54,10 +55,10 @@ export function Paper({ note }: { note: Note }) {
     function saveDraft(doc: JSONContent) {
       try {
         // Unsaved image blobs cannot be recovered from the journal. Do not claim otherwise.
-        if (checkDocument(doc).images.some(id=>!session.savedImages.has(id))) { setDraftStatus('Draft recovery unavailable until new images save.'); return }
+        if (checkDocument(doc).images.some(id=>!session.savedImages.has(id))) { setDraftStatus('Latest changes are not recoverable until new images save. Download unsaved changes before closing.'); return }
         const entry = {owner:session.owner,base:session.base,body:JSON.stringify(doc)}
         if (storeDraft(session.note.id,entry)) { journal=entry; setDraftStatus('Local recovery copy available.') }
-        else setDraftStatus('Recovery copy unavailable (storage limit or another draft).')
+        else setDraftStatus('Latest recovery copy unavailable. Download unsaved changes before closing.')
       } catch { setDraftStatus('Recovery copy unavailable.') }
     }
     function warn(event: BeforeUnloadEvent) {
@@ -91,6 +92,11 @@ export function Paper({ note }: { note: Note }) {
             session.base=JSON.stringify(doc)
             for (const id of checkDocument(doc).images) session.savedImages.add(id)
             if(savedJournal) removeDraft(session.note.id,savedJournal)
+            if(recovered.current?.body===JSON.stringify(doc)){
+              removeDraft(session.note.id,recovered.current)
+              recovered.current=undefined
+              setRecoveries(readDrafts(session.note.id).filter(d=>d.owner!==session.owner))
+            }
             if(pending) saveDraft(pending)
           }
           if (version === session.version) {
@@ -154,9 +160,14 @@ export function Paper({ note }: { note: Note }) {
       onBlur: flush,
     })
     bind(e)
+    function refresh(event:StorageEvent){
+      if(event.key===null||event.key.startsWith('lifeos:note-draft:'))setRecoveries(readDrafts(session.note.id).filter(d=>d.owner!==session.owner))
+    }
+    window.addEventListener('storage',refresh)
     window.addEventListener('pagehide', flush)
     window.addEventListener('beforeunload', warn)
     return () => {
+      window.removeEventListener('storage',refresh)
       window.removeEventListener('pagehide', flush)
       window.removeEventListener('beforeunload', warn)
       flush()
@@ -215,27 +226,57 @@ export function Paper({ note }: { note: Note }) {
       setError('Choose a valid JPEG, PNG or WebP up to 10 MiB and 40 megapixels.')
     }
   }
-  function restoreDraft() {
-    if (!recovery || !editor) return
-    if(JSON.stringify(readDraft(note.id))!==JSON.stringify(recovery)){setError('Recovery copy changed. Reopen this note to review it.');return}
+  function restoreDraft(recovery:NoteDraft) {
+    if (!editor || status !== 'Saved') return
+    if(JSON.stringify(readDraft(note.id,recovery.owner))!==JSON.stringify(recovery)){setError('Recovery copy changed. Reopen this note to review it.');return}
     if (JSON.stringify(note.doc)!==recovery.base || JSON.stringify(editor.getJSON())!==JSON.stringify(note.doc)) { setError('Saved note or current editor differs from the draft base. Download the draft instead.'); return }
     try {
       const doc = JSON.parse(recovery.body) as JSONContent
       const info = checkDocument(doc)
       if(info.images.some(id=>!state.assets.some(a=>a.id===id))) throw Error('Missing image')
-      removeDraft(note.id,recovery)
+      recovered.current=recovery
       if (!editor.commands.setContent(doc,{emitUpdate:true,errorOnInvalidContent:true})) throw Error('Invalid document')
-      setRecovery(undefined)
-    } catch { storeDraft(note.id,recovery); setError('Draft could not be restored safely.') }
+    } catch { recovered.current=undefined; setError('Draft could not be restored safely.') }
   }
-  function downloadDraft() {
-    if(!recovery)return
-    const url=URL.createObjectURL(new Blob([recovery.body],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='LifeOS-note-draft.json';a.click();window.setTimeout(()=>URL.revokeObjectURL(url),30000)
+  function downloadJSON(data:unknown,name:string){
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
+    const a=document.createElement('a');a.href=url;a.download=name;a.click()
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }
+  async function downloadUnsaved(){
+    if(!editor)return
+    const doc=editor.getJSON()
+    try{
+      const assets=await Promise.all([...new Set(checkDocument(doc).images)].map(async id=>{
+        const asset=session.media.get(id)
+        if(!asset)throw Error('Image unavailable.')
+        return {id,data:await encode(asset.blob)}
+      }))
+      downloadJSON({format:'LifeOS emergency note recovery',version:1,noteId:note.id,doc,assets},'LifeOS-unsaved-note.json')
+    }catch{
+      downloadJSON({format:'LifeOS emergency note recovery (document only)',version:1,noteId:note.id,doc},'LifeOS-unsaved-note-document.json')
+      setError('Downloaded document only. Image export failed.')
+    }
+  }
+  function previewDraft(draft:NoteDraft){
+    try{return checkDocument(JSON.parse(draft.body) as JSONContent).text.slice(0,240)||'(No text)'}
+    catch{return '(Document cannot be previewed)'}
   }
   const href = editor?.getAttributes('link').href
   return (
     <>
-      {recovery && <div className="surface panel"><p>A local recovery draft exists. Review before applying; a changed saved note will not be overwritten.</p><div className="flow"><button className="button" onClick={restoreDraft} disabled={!editor}>Recover draft</button><button className="button" onClick={downloadDraft}>Download draft JSON</button><button className="button" onClick={()=>{if(confirm('Discard this recovery copy?')){removeDraft(note.id,recovery);setRecovery(undefined)}}}>Discard draft</button></div></div>}
+      {recoveries.length>0&&<section className="surface panel" aria-label="Notebook recovery drafts">
+        <h3>Recovery drafts ({recoveries.length})</h3>
+        <p>Review each copy before applying. A changed saved note will not be overwritten.</p>
+        {recoveries.map((draft,i)=><div key={draft.owner} className="panel">
+          <p>Draft {i+1}: {previewDraft(draft)}</p>
+          <div className="flow">
+            <button className="button" disabled={!editor||status!=='Saved'} onClick={()=>restoreDraft(draft)}>Recover draft</button>
+            <button className="button" onClick={()=>{try{downloadJSON(JSON.parse(draft.body),'LifeOS-note-draft.json')}catch{setError('Invalid recovery document.')}}}>Download draft JSON</button>
+            <button className="button" onClick={()=>{if(confirm('Discard only this recovery copy?')){removeDraft(note.id,draft);setRecoveries(readDrafts(note.id).filter(d=>d.owner!==session.owner))}}}>Discard draft</button>
+          </div>
+        </div>)}
+      </section>}
       <div className="format" role="group" aria-label="Text formatting">
         {actions.map(([name, Icon, act, mark]) => (
           <button
@@ -294,6 +335,7 @@ export function Paper({ note }: { note: Note }) {
       <div className="flow">
         <small className="grow">Ctrl / ⌘ + B, I, U · Z to undo</small>
         <small role="status">{status} {draftStatus}</small>
+        {status !== 'Saved' && <button className="button" disabled={!editor} onClick={()=>void downloadUnsaved()}>Download unsaved changes</button>}
         {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
       </div>
     </>

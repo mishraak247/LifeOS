@@ -13,22 +13,43 @@ export function decodeDraft(raw: string | null): NoteDraft | undefined {
     return {owner,base,body}
   } catch { return undefined }
 }
-export function readDraft(id: string) {
-  try { return decodeDraft(localStorage.getItem(prefix+id)) } catch { return undefined }
+const keyFor = (id: string, owner: string) => prefix+id+':'+encodeURIComponent(owner)
+function keysFor(id: string) {
+  const base=prefix+id, keys:string[]=[]
+  for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i)
+    if(key&&(key===base||key.startsWith(base+':')))keys.push(key)
+  }
+  return keys
 }
-export function storeDraft(id: string, draft: NoteDraft) {
+export function readDrafts(id: string) {
   try {
-    const raw = JSON.stringify(draft)
-    const old = readDraft(id)
-    if (raw.length > max || (old && old.owner !== draft.owner)) return false
-    localStorage.setItem(prefix+id,raw)
+    const rows=new Map<string,NoteDraft>()
+    for(const key of keysFor(id)){
+      const row=decodeDraft(localStorage.getItem(key))
+      if(row&&(!rows.has(row.owner)||key===keyFor(id,row.owner)))rows.set(row.owner,row)
+    }
+    return [...rows.values()]
+  } catch {return []}
+}
+export function readDraft(id: string, owner?:string) {
+  return readDrafts(id).find(d=>owner===undefined||d.owner===owner)
+}
+export function storeDraft(id:string,draft:NoteDraft) {
+  try {
+    const raw=JSON.stringify(draft)
+    if(!decodeDraft(raw))return false
+    localStorage.setItem(keyFor(id,draft.owner),raw)
+    if(decodeDraft(localStorage.getItem(prefix+id))?.owner===draft.owner)localStorage.removeItem(prefix+id)
     return true
-  } catch { return false }
+  } catch {return false}
 }
-export function removeDraft(id: string, expected: NoteDraft) {
+export function removeDraft(id:string,expected:NoteDraft) {
   try {
-    const old = readDraft(id)
-    if (old && old.owner === expected.owner && old.body === expected.body && old.base === expected.base) localStorage.removeItem(prefix+id)
+    for(const key of [keyFor(id,expected.owner),prefix+id]){
+      const old=decodeDraft(localStorage.getItem(key))
+      if(old&&old.owner===expected.owner&&old.body===expected.body&&old.base===expected.base)localStorage.removeItem(key)
+    }
   } catch { /* storage may be disabled */ }
 }
 export function clearNoteDrafts() {
@@ -36,5 +57,5 @@ export function clearNoteDrafts() {
 }
 
 export function deleteNoteDraft(id: string) {
-  try { localStorage.removeItem(prefix+id) } catch { /* storage may be disabled */ }
+  try { for(const key of keysFor(id))localStorage.removeItem(key) } catch { /* storage may be disabled */ }
 }
