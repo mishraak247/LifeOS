@@ -1,6 +1,28 @@
 import type { AdvancedTracker, Supplement, WorkoutPlan, WorkoutSession } from '../../db/health'
 import { parseDay } from '../../lib/date'
 export function trackerDay(t:AdvancedTracker,date:string) { return t.logs.find(l=>l.date===date) ?? {date,value:0,target:t.target,unit:t.unit} }
+// Older imports without a start date keep the legacy active/archive policy.
+export function trackerCountsOn(t: AdvancedTracker, date: string) {
+  if (t.logs.some(l => l.date === date)) return true
+  if (!t.start) return !t.archived
+  if (date < t.start) return false
+  const periods = t.inactivePeriods ?? []
+  if (t.archived && !periods.some(p => p.until === null)) return false
+  return !periods.some(p => p.from <= date && (p.until === null || date < p.until))
+}
+
+export function toggleTrackerArchive(t: AdvancedTracker, date: string) {
+  if (!parseDay(date)) throw Error('Invalid archive date.')
+  if (t.start) {
+    const periods = t.inactivePeriods ?? []
+    const latest = periods.at(-1)
+    if (latest && date < (latest.until ?? latest.from)) throw Error('Archive date precedes the last status change.')
+    if (!t.archived) t.inactivePeriods = [...periods, { from: date, until: null }]
+    else if (latest?.until === null) t.inactivePeriods = [...periods.slice(0,-1), { ...latest, until: date }]
+  }
+  t.archived = !t.archived
+}
+
 export function recordTracker(t:AdvancedTracker,date:string,value:number) {
   if(!parseDay(date)||!Number.isFinite(value)||value<0||value>1e9) throw Error('Enter a valid nonnegative tracker value.')
   const old=trackerDay(t,date)
