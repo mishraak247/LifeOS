@@ -17,6 +17,17 @@ describe('selective merge', () => {
     expect(second.added).toBe(0)
     expect(second.skipped).toBe(1)
   })
+  it('deduplicates records with reordered properties without accepting changed values', async () => {
+    const base = blank(), incoming = blank()
+    const task = { ...newTask('2026-12-15'), title: 'Same record' }
+    base.tasks.push(task)
+    const reordered = Object.fromEntries(Object.entries(task).reverse()) as typeof task
+    incoming.tasks.push(reordered)
+    expect((await planMerge(base, incoming, [0])).skipped).toBe(1)
+    incoming.tasks[0] = { ...reordered, title: 'Different record' }
+    await expect(planMerge(base, incoming, [0])).rejects.toThrow('Conflict')
+    expect(base.tasks[0]?.title).toBe('Same record')
+  })
   it('rejects changed matching IDs without mutating local records', async () => {
     const base = blank(), incoming = blank()
     const task = { ...newTask('2026-12-15'), title: 'Original' }

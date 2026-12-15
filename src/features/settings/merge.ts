@@ -26,6 +26,14 @@ function identity(key: Table, row: unknown) {
   const r = row as { id?: string; taskId?: string; habitId?: string; date?: string }
   return key === 'logs' ? `${r.taskId}/${r.date}` : key === 'checks' ? `${r.habitId}/${r.date}` : r.id!
 }
+// Validated planner records are JSON data. Object property order is not part
+// of record identity; array order and all actual field values still matter.
+function canonicalRecord(row: unknown) {
+  return JSON.stringify(row, (_key, value: unknown) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return value
+    return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+  })
+}
 async function identicalBlob(a: Blob, b: Blob) {
   if (a === b) return true
   if (a.size !== b.size || a.type !== b.type) return false
@@ -46,7 +54,7 @@ export async function planMerge(base: Planner, incoming: Planner, selected: read
       for (const row of incoming[key]) {
         const id = identity(key, row), existing = map.get(id)
         if (existing) {
-          if (JSON.stringify(existing) !== JSON.stringify(row)) throw Error(`Conflict in ${key}: ${id}. No records changed. Deselect that section or use full replacement after a backup.`)
+          if (canonicalRecord(existing) !== canonicalRecord(row)) throw Error(`Conflict in ${key}: ${id}. No records changed. Deselect that section or use full replacement after a backup.`)
           skipped++
         } else { rows.push(row); map.set(id, row); added++ }
       }

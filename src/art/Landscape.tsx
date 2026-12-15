@@ -11,27 +11,27 @@ export function Landscape({ percent }: { percent: number | null }) {
     >
       <defs>
         <linearGradient id="air">
-          <stop stop-color="#fff" stop-opacity="0" />
-          <stop offset=".45" stop-color="#fff" />
+          <stop stopColor="#fff" stopOpacity="0" />
+          <stop offset=".45" stopColor="#fff" />
         </linearGradient>
         <mask id="fade">
           <path fill="url(#air)" d="M0 0h600v220H0z" />
         </mask>
         <linearGradient id="green" x2=".15" y2="1">
-          <stop stop-color="#b4bf9e" />
-          <stop offset="1" stop-color="#879978" />
+          <stop stopColor="#b4bf9e" />
+          <stop offset="1" stopColor="#879978" />
         </linearGradient>
         <linearGradient id="clay" x2=".25" y2="1">
-          <stop stop-color="#f4ccab" />
-          <stop offset="1" stop-color="#dfa684" />
+          <stop stopColor="#f4ccab" />
+          <stop offset="1" stopColor="#dfa684" />
         </linearGradient>
         <linearGradient id="lilac" x2=".3" y2="1">
-          <stop stop-color="#dbd1e3" />
-          <stop offset="1" stop-color="#afa2bf" />
+          <stop stopColor="#dbd1e3" />
+          <stop offset="1" stopColor="#afa2bf" />
         </linearGradient>
         <linearGradient id="cream" x2=".4" y2="1">
-          <stop stop-color="#f9e6b8" />
-          <stop offset="1" stop-color="#e2c083" />
+          <stop stopColor="#f9e6b8" />
+          <stop offset="1" stopColor="#e2c083" />
         </linearGradient>
         <filter id="paper" x="0" y="0" width="100%" height="100%">
           <feTurbulence
