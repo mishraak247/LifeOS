@@ -5,7 +5,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -15,13 +15,16 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run check
+      - run: npm run test:compat
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: browser-evidence
-          path: test-results/
+          path: |
+            test-results/
+            test-results-compat/
           retention-days: 7
       - uses: actions/upload-artifact@v4
         if: success()

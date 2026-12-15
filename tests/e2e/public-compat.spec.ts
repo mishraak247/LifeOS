@@ -1,0 +1,46 @@
+import { test, expect } from '@playwright/test'
+
+test('public user can save a note and photo, prepare offline and edit after a cold reload',async({page,context})=>{
+  test.setTimeout(90000)
+  await page.goto('./#/notebook')
+  await page.getByRole('button',{name:'New note',exact:true}).click()
+  const body=page.getByRole('textbox',{name:'Note body'})
+  await body.fill('Compatibility note')
+  await page.getByLabel('Notebook image').setInputFiles('tests/fixtures/garden.png')
+  await expect(body.locator('img')).toHaveCount(1)
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  await page.goto('./#/settings')
+  await page.getByRole('button',{name:'Prepare offline / check for updates'}).click()
+  await expect(page.getByText('Offline ready — this release is cached on this device.')).toBeVisible({timeout:45000})
+  try {
+    await context.setOffline(true)
+    await page.reload()
+    await expect(page.getByRole('heading',{name:'Settings',exact:true})).toBeVisible()
+    await page.goto('./#/notebook')
+    await expect(body).toContainText('Compatibility note')
+    const photo=body.locator('img')
+    await expect(photo).toBeVisible()
+    expect(await photo.evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth})).toBeGreaterThan(0)
+    await body.fill('Edited entirely offline')
+    await expect(body.locator('img')).toHaveCount(0)
+    await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+    await page.reload()
+    await expect(body).toHaveText('Edited entirely offline')
+  } finally { await context.setOffline(false) }
+})
+
+test('unavailable service worker API disables installation without disabling the planner',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:undefined})
+  })
+  await page.goto('./#/settings')
+  await expect(page.getByText(/Offline installation is unavailable in this browser or context/)).toBeVisible()
+  await expect(page.getByRole('button',{name:'Prepare offline / check for updates'})).toBeDisabled()
+  await page.goto('./#/notebook')
+  await page.getByRole('button',{name:'New note',exact:true}).click()
+  const body=page.getByRole('textbox',{name:'Note body'})
+  await body.fill('Saved without service worker')
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  await page.reload()
+  await expect(body).toHaveText('Saved without service worker')
+})

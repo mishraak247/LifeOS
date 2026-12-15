@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react'
 
-const supported = () => import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window
+function supported() {
+  try {
+    return import.meta.env.PROD && window.isSecureContext &&
+      typeof navigator.serviceWorker?.register === 'function' &&
+      typeof navigator.serviceWorker?.getRegistration === 'function' &&
+      typeof window.caches?.open === 'function' &&
+      typeof MessageChannel === 'function'
+  } catch {
+    // Some restricted browser contexts expose properties whose getters throw.
+    return false
+  }
+}
 function workerReady(worker: ServiceWorker) {
   return new Promise<boolean>((resolve) => {
     const channel = new MessageChannel()
@@ -44,5 +55,5 @@ export function OfflineSettings() {
     } catch { setStatus('Could not prepare offline files. Check connectivity, storage and HTTPS.') }
     finally { setBusy(false) }
   }
-  return <section className="surface panel flow offline-settings"><h2>Offline &amp; installation</h2><p className="hint">Cache the application locally for offline reloads. This does not back up your planner or sync it to another device.</p><p role="status">{available ? status : 'Available in the production build on HTTPS or localhost.'}</p><button className="button" disabled={!available || busy} onClick={() => void enable()}>Prepare offline / check for updates</button><p className="hint">Once offline ready, use your browser’s Install app or Add to Home Screen option if available. An update waits for all open LifeOS tabs to close. Keep an independent data backup.</p></section>
+  return <section className="surface panel flow offline-settings"><h2>Offline &amp; installation</h2><p className="hint">Cache the application locally for offline reloads. This does not back up your planner or sync it to another device.</p><p role="status">{available ? status : 'Offline installation is unavailable in this browser or context. Use a supported browser on HTTPS or localhost. You can still use the planner online.'}</p><button className="button" disabled={!available || busy} onClick={() => void enable()}>Prepare offline / check for updates</button><p className="hint">Once offline ready, use your browser’s Install app or Add to Home Screen option if available. An update waits for all open LifeOS tabs to close. Keep an independent data backup.</p></section>
 }
