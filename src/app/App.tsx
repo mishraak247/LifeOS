@@ -145,7 +145,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
               path="/"
               element={
                 <>
-                  {!sample && <Welcome />}
+                  {!sample && <Welcome date={date} />}
                   <Hero selected={selected} today={today} plan={planFor(selected)} />
                   <WeekStrip selected={selected} today={today} planFor={planFor} />
                   {!sample &&

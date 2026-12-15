@@ -41,8 +41,8 @@ const topics = [
   ],
 ] as const
 
-export function Welcome() {
-  const { state } = usePlanner()
+export function Welcome({ date }: { date: string }) {
+  const { state, edit } = usePlanner()
   const [hidden, hide] = useState(() => {
     try {
       return localStorage.getItem('lifeos.welcome') === 'dismissed'
@@ -58,6 +58,9 @@ export function Welcome() {
         <strong>Welcome to LifeOS</strong> · Try View sample or add your first task. Your planner lives in
         this browser.
       </span>
+      <button type="button" className="button" onClick={() => edit({ date })}>
+        Add your first task
+      </button>
       <Link to="/guide">
         Get started <ArrowRight aria-hidden />
       </Link>
