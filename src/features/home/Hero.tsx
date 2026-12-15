@@ -1,7 +1,6 @@
-import { scheduled } from '../../db/schema'
 import { MoonStar } from 'lucide-react'
 import { dayKey } from '../../lib/date'
-import { greeting, progressFor, type DayPlan } from './day'
+import { greeting, progressFor, progressBreakdown, type DayPlan } from './day'
 import sun from '../../art/sun.svg'
 import { Landscape } from '../../art/Landscape'
 import { usePlanner } from '../../app/planner'
@@ -17,18 +16,7 @@ export function Hero({ selected, today, plan }: Props) {
   const { done, total, percent } = progressFor(plan)
   const { state } = usePlanner()
   const { settings } = state
-  const routines = state.habits.filter((h) => scheduled(h, dayKey(selected)))
-  const ratio = (kind: string) => {
-    const list = routines.filter((h) => h.kind === kind)
-    return [
-      list.filter((h) =>
-        state.checks.some((c) => c.habitId === h.id && c.date === dayKey(selected) && c.done),
-      ).length,
-      list.length,
-    ] as const
-  }
-  const [a, b] = ratio('Habit'),
-    [c, d] = ratio('Tracker')
+  const ratios = progressBreakdown(plan)
   const hour = today.getHours()
   return (
     <section className="hero surface" aria-labelledby="greeting">
@@ -70,18 +58,7 @@ export function Hero({ selected, today, plan }: Props) {
           <p>{total ? done + ' of ' + total + ' complete' : 'No items yet'}</p>
           {!!total && (
             <div className="ratios">
-              <span>
-                Schedule {plan.tasks.filter((t) => t.completed).length}/{plan.tasks.length}
-              </span>
-              <span>
-                Self-care {plan.care.filter((t) => t.completed).length - a - c}/{plan.care.length - b - d}
-              </span>
-              <span>
-                Trackers {c}/{d}
-              </span>
-              <span>
-                Habits {a}/{b}
-              </span>
+              {ratios.map(r => <span key={r.category}>{r.category} {r.done}/{r.total}</span>)}
             </div>
           )}
         </div>

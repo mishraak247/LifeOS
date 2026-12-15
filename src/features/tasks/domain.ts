@@ -1,7 +1,8 @@
 import { dayKey, offsetDay, parseDay } from '../../lib/date'
 import { calendarDay } from '../modules'
 import { scheduled, occurs, type Task, type Planner, type Settings } from '../../db/schema'
-import type { PlanForDay } from '../home/day'
+import type { PlanForDay, ProgressCategory } from '../home/day'
+import { healthProgressItems } from '../health/progress'
 export interface Row {
   task: Task
   date: string
@@ -28,6 +29,7 @@ export function plannerDays(state: Planner): PlanForDay {
     const rows = rowsFor(state, dayKey(day)).map((row) => ({
       ...row,
       title: row.task.title,
+      category: (row.task.category.toLowerCase() === 'care' ? 'Self-care' : row.task.projectId || row.task.category.toLowerCase() === 'work' ? 'Work' : row.task.time ? 'Schedule' : 'Tasks') as ProgressCategory,
     }))
     const care = (r: Row) => r.task.category.toLowerCase() === 'care'
     const key = dayKey(day)
@@ -45,11 +47,12 @@ export function plannerDays(state: Planner): PlanForDay {
     const done = new Set(state.checks.filter((c) => c.date === key && c.done).map((c) => c.habitId))
     const habits = state.habits
       .filter((h) => scheduled(h, key))
-      .map((h) => ({ title: h.title, completed: done.has(h.id) }))
+      .map((h) => ({ title: h.title, completed: done.has(h.id), category: (h.kind === 'Habit' ? 'Habits' : h.kind === 'Tracker' ? 'Trackers' : 'Self-care') as ProgressCategory }))
     return {
       events,
       tasks: rows.filter((r) => !care(r)),
       care: [...rows.filter(care), ...habits],
+      health: healthProgressItems(state, key),
     }
   }
 }
