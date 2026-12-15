@@ -1,3 +1,4 @@
+import { retentionMs, unexpiredTrash } from './trash-lifecycle'
 import { productivity, emptyProductivity } from './productivity'
 import { health, emptyHealth } from './health'
 import { goals } from './goals'
@@ -214,7 +215,18 @@ const product = legacyProduct.extend({
   photo: z.union([z.uuid(), z.literal('')]),
 })
 export type Product = z.infer<typeof product>
+const trashPayload = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('task'), task: taskSchema, logs: z.array(completion).max(200000),
+    noteIds: z.array(z.uuid()).max(20000).refine(unique), from: date.optional() }),
+  z.strictObject({ kind: z.literal('grocery-list'), list: living.lists.element, items: living.items.max(50000) }),
+  z.strictObject({ kind: z.literal('grocery-item'), item: living.items.element }),
+])
+const trashRecord = z.strictObject({
+  id: z.uuid(), deletedAt: z.int().nonnegative(), expiresAt: z.int().nonnegative(), payload: trashPayload,
+}).refine(t => t.expiresAt - t.deletedAt === retentionMs)
+export type TrashRecord = z.infer<typeof trashRecord>
 const stateSchema = z.strictObject({
+  trash: z.array(trashRecord).max(20000).refine(rows => unique(rows.map(r => r.id))),
   ...living,
   ...money,
   ...vision,
@@ -233,6 +245,7 @@ const stateSchema = z.strictObject({
 export type Planner = z.infer<typeof stateSchema>
 export const blank = (): Planner => ({
   ...emptyLiving(),
+  trash: [],
   ...emptyHealth(),
   ...emptyProductivity(),
   visionBoards: [],
@@ -353,13 +366,14 @@ export async function exportPlanner(s: Planner) {
   const state = validate(s)
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 9, planner: { ...state, assets } })
+  const text = JSON.stringify({ version: 10, planner: { ...state, trash: unexpiredTrash(state.trash), assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
   if (state.assets.length) throw Error('Use exportPlanner for media.')
-  const data = JSON.stringify({ version: 9, planner: validate(state) })
+  const validated = validate(state)
+  const data = JSON.stringify({ version: 10, planner: { ...validated, trash: unexpiredTrash(validated.trash) } })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -367,7 +381,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10)]),
       planner: z.unknown(),
     })
     .parse(
@@ -411,7 +425,9 @@ export function parseBackup(text: string) {
       assets: z.array(z.strictObject({ id: z.uuid(), data: z.string() })).max(5000),
     })
     .parse(root.planner)
-  return validate({
+  if (root.version < 10 && Object.hasOwn(planner, 'trash')) throw Error('Trash records require backup version 10.')
+  const data = validate({
+    ...(root.version < 10 ? { trash: [] } : {}),
     ...(root.version < 8 ? emptyProductivity() : {}),
     ...(root.version < 7 ? emptyHealth() : {}),
     ...(root.version === 3 ? { moneyEntries: [], moneyBills: [], moneyBudgets: [] } : {}),
@@ -420,4 +436,5 @@ export function parseBackup(text: string) {
     ...planner,
     assets: planner.assets.map((a) => unpack(a.id, a.data)),
   })
+  return { ...data, trash: unexpiredTrash(data.trash) }
 }

@@ -1,3 +1,4 @@
+import { restoreTrash } from '../db/trash'
 import { Assistant } from '../features/assistant/Assistant'
 import { Focus } from '../features/productivity/Focus'
 import { Rules } from '../features/productivity/Rules'
@@ -257,8 +258,11 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
         )}
         {!sample && !editor && undo && !error && (
           <div className="toast" role="status">
-            Task deleted
-            <button className="button" onClick={() => void write((d) => Object.assign(d, undo))}>
+            {'trashId' in undo ? 'Task moved to Trash' : 'Changes saved'}
+            <button className="button" onClick={() => void write(d => {
+              if ('trashId' in undo) restoreTrash(d, undo.trashId)
+              else Object.assign(d, undo.snapshot)
+            })}>
               Undo
             </button>
             <button className="icon-button" aria-label="Dismiss" onClick={() => setUndo(null)}>

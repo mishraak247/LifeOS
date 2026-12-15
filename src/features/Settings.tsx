@@ -1,3 +1,4 @@
+import { PlannerTrash } from './settings/PlannerTrash'
 import { deleteNoteDraft } from './living/draft'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
@@ -116,5 +117,5 @@ function Storage() {
 function NoteTrash() {
   const { state, write } = usePlanner()
   const notes = state.notes.filter((n) => n.trash)
-  return <section id="settings-trash" className="surface panel"><h2>Trash</h2><p className="hint">Recover deleted notebook entries here. Other modules retain their existing deletion behavior. No automatic expiry is enabled.</p>{notes.length === 0 ? <p>No deleted notes.</p> : <ul className="settings-trash-list">{notes.map((n) => <li key={n.id}><span>{n.title || 'Untitled note'}</span><button className="button" onClick={() => void write((d) => { const note = d.notes.find((x) => x.id === n.id && x.trash); if (note) note.trash = false })}>Restore</button><button className="text-button danger" onClick={() => { if (window.confirm('Permanently delete this note? This cannot be undone.')) void write((d) => { d.notes = d.notes.filter((x) => x.id !== n.id || !x.trash) }).then(ok=>{if(ok)deleteNoteDraft(n.id)}) }}>Delete permanently</button></li>)}</ul>}</section>
+  return <section id="settings-trash" className="surface panel"><h2>Trash</h2><PlannerTrash /><h3>Notebook Trash</h3><p className="hint">Notebook notes do not expire automatically yet. Other modules keep their existing deletion behavior.</p>{notes.length === 0 ? <p>No deleted notes.</p> : <ul className="settings-trash-list">{notes.map((n) => <li key={n.id}><span>{n.title || 'Untitled note'}</span><button className="button" onClick={() => void write((d) => { const note = d.notes.find((x) => x.id === n.id && x.trash); if (note) note.trash = false })}>Restore</button><button className="text-button danger" onClick={() => { if (window.confirm('Permanently delete this note? This cannot be undone.')) void write((d) => { d.notes = d.notes.filter((x) => x.id !== n.id || !x.trash) }).then(ok=>{if(ok)deleteNoteDraft(n.id)}) }}>Delete permanently</button></li>)}</ul>}</section>
 }

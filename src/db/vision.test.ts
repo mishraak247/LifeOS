@@ -26,7 +26,7 @@ it('bounds long captions and preserves Unicode code points', () => {
 it('preserves vision boards in v5 JSON and accepts v4 backups without boards', () => {
   const s=blank();const b=newBoard();b.layers.push(newLayer('text',0));s.visionBoards.push(b)
   expect(parseBackup(serialize(s))).toEqual(s)
-  const old=JSON.parse(serialize(blank()));old.version=4;delete old.planner.visionBoards
+  const old=JSON.parse(serialize(blank()));old.version=4;delete old.planner.trash;delete old.planner.visionBoards
   expect(parseBackup(JSON.stringify(old))).toEqual(blank())
 })
 it('rejects duplicate layers, invalid transforms and dangling image references', () => {

@@ -123,7 +123,7 @@ export function DataTools() {
         {(state.assets.reduce((n, a) => n + a.blob.size, 0) / 1048576).toFixed(2)} MiB stored locally
       </small>
       <p className="hint">
-        Backups include saved records and local images, not temporary recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
+        Full backups include saved records, local images and unexpired task and grocery Trash. They do not include temporary Notebook recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
         browser data.
       </p>
       <div className="data-actions">

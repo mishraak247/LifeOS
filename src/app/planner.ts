@@ -9,7 +9,7 @@ import type { Row } from '../features/tasks/domain'
 type Edit = { date: string; row?: Row; projectId?: string; column?: string }
 export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
   const [state, setState] = useState(initial)
-  const [undo, setUndo] = useState<Planner | null>(null)
+  const [undo, setUndo] = useState<{ trashId: string } | { snapshot: Planner } | null>(null)
   const [error, setError] = useState('')
   const [editor, edit] = useState<Edit | null>(null)
   const queue = useRef(Promise.resolve())
@@ -41,7 +41,7 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
     }
   }, [prefs])
 
-  async function write(update: (draft: Planner) => void, canUndo = false, options?: { clearNotebookRecovery?: boolean }) {
+  async function write(update: (draft: Planner) => void, undoTrash: boolean | string = false, options?: { clearNotebookRecovery?: boolean }) {
     if (sample) return false
     const generation = version.current
     setError('')
@@ -59,7 +59,7 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
       )
       current.current = next
       setState(next)
-      setUndo(canUndo ? previous : null)
+      setUndo(typeof undoTrash === 'string' ? { trashId: undoTrash } : undoTrash ? { snapshot: previous } : null)
       // Publish changes immediately. On failure, discard every queued snapshot based on the failed one.
       const pending = queue.current.then(async () => {
         if (generation !== version.current) return

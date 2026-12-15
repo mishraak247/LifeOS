@@ -1,9 +1,10 @@
+import { moveToTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Plus, Trash2, X } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
 import { Dialog } from '../../components/Dialog'
 import { frequencies, newTask, priorities, type Task } from '../../db/schema'
-import { change, remove, type Row } from './domain'
+import { change, type Row } from './domain'
 
 export function Editor({
   row,
@@ -64,7 +65,7 @@ export function Editor({
         <>
           <p>
             Delete “{row.task.title}”
-            {series ? ' for ' + date + ' and all later dates, including their progress' : ''}?
+            {series ? ' for ' + date + ' and all later dates, including their progress' : ''}? You can restore it from Trash for 30 days.
           </p>
           <div className="actions">
             <button className="button" onClick={() => setConfirm(false)}>
@@ -73,7 +74,9 @@ export function Editor({
             <button
               className="button dark"
               onClick={async () => {
-                if (await write((d) => remove(d, row), true)) close()
+                const id = crypto.randomUUID()
+                const target = { kind: 'task' as const, id: row.task.id, from: row.date }
+                if (await write(d => moveToTrash(d, target, id), id)) close()
               }}
             >
               Confirm deletion

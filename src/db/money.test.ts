@@ -17,7 +17,7 @@ it('round trips money in v4 backups and accepts older v3 without money', () => {
   const s = example()
   expect(parseBackup(serialize(s))).toEqual(s)
   const old = JSON.parse(serialize(blank()))
-  old.version = 3
+  old.version = 3;delete old.planner.trash
   delete old.planner.moneyEntries; delete old.planner.moneyBills; delete old.planner.moneyBudgets
   expect(parseBackup(JSON.stringify(old))).toEqual(blank())
 })

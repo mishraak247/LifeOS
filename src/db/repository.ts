@@ -1,3 +1,4 @@
+import { unexpiredTrash } from './trash-lifecycle'
 import { migratePhotos } from './assets'
 import { checked } from './schema'
 import Dexie, { type Table } from 'dexie'
@@ -87,7 +88,7 @@ export class PlannerDB extends Dexie {
         await tx.table('products').bulkPut(products)
         const data = blank()
         for (const name of Object.keys(data))
-          if (name !== 'settings' && !name.startsWith('money') && name !== 'visionBoards' && name !== 'goals' && !['advancedTrackers', 'supplements', 'workoutPlans', 'workoutSessions', 'focusRuns', 'reminders', 'principles'].includes(name)) Object.assign(data, { [name]: await tx.table(name).toArray() })
+          if (name !== 'settings' && name !== 'trash' && !name.startsWith('money') && name !== 'visionBoards' && name !== 'goals' && !['advancedTrackers', 'supplements', 'workoutPlans', 'workoutSessions', 'focusRuns', 'reminders', 'principles'].includes(name)) Object.assign(data, { [name]: await tx.table(name).toArray() })
         data.settings = (await tx.table('settings').get('local'))?.value ?? defaults
         validate(data)
       })
@@ -97,6 +98,7 @@ export class PlannerDB extends Dexie {
     this.version(8).stores({ advancedTrackers: 'id', supplements: 'id', workoutPlans: 'id', workoutSessions: 'id,date,planId' })
     this.version(9).stores({ focusRuns: 'id,status,started', reminders: 'id,date', principles: 'id' })
     this.version(10).stores({ notebookDrafts: '[noteId+owner],noteId', notebookDraftFences: 'key' })
+    this.version(11).stores({ trash: 'id,expiresAt' })
   }
 
   private get notebookDrafts() { return this.table<NotebookDraft, [string, string]>('notebookDrafts') }
@@ -143,6 +145,7 @@ export class PlannerDB extends Dexie {
     const { revision, data } = await this.transaction('r', this.tables, async () => {
       const config = await this.table('settings').get('local')
       const data = checked({
+        trash: unexpiredTrash(await this.table<Planner['trash'][number]>('trash').toArray()),
         focusRuns: await this.table('focusRuns').toArray(),
         reminders: await this.table('reminders').toArray(),
         principles: await this.table('principles').toArray(),
@@ -188,7 +191,9 @@ export class PlannerDB extends Dexie {
     return this.load(true)
   }
   async save(input: Planner, options?: { clearNotebookRecovery?: boolean }) {
-    const data = checked(input)
+    const now = Date.now()
+    const active = unexpiredTrash(input.trash, now)
+    const data = checked(active === input.trash ? input : { ...input, trash: active })
     // A saved planner must always fit the restore size limit.
     if (backupBytes(data) > maxBytes)
       throw Error('This change exceeds the 100 MiB backup limit. Remove photos or shorten the record.')
@@ -202,6 +207,8 @@ export class PlannerDB extends Dexie {
         value: data.settings,
         revision: revision + 1,
       })
+      await this.table('trash').where('expiresAt').belowOrEqual(now).delete()
+      await reconcile(this.table('trash'), this.snapshot.trash, data.trash, (r) => r.id)
       await reconcile(this.table('focusRuns'), this.snapshot.focusRuns, data.focusRuns, (r) => r.id)
       await reconcile(this.table('reminders'), this.snapshot.reminders, data.reminders, (r) => r.id)
       await reconcile(this.table('principles'), this.snapshot.principles, data.principles, (r) => r.id)

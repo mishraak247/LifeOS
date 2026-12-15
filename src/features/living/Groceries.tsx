@@ -1,3 +1,4 @@
+import { moveToTrash, restoreTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ShoppingBasket, Plus, Copy, Archive, Trash2, Pencil } from 'lucide-react'
@@ -159,7 +160,7 @@ function Cart({ list, rows }: { list: ShoppingList; rows: Item[] }) {
     [category, choose] = useState(''),
     [hide, toggle] = useState(false),
     [editing, edit] = useState<Item>(),
-    [deleted, restore] = useState<Item>(),
+    [deleted, restore] = useState<{ id: string; title: string }>(),
     [limit, show] = useState(100)
   const categories = Array.from(
     new Set([
@@ -323,13 +324,10 @@ function Cart({ list, rows }: { list: ShoppingList; rows: Item[] }) {
             aria-label={'Delete ' + i.title}
             className="icon-button"
             onClick={async () => {
-              if (
-                confirm('Remove this item? Inventory will stay unchanged.') &&
-                (await write((s) => {
-                  s.items = s.items.filter((x) => x.id !== i.id)
-                }))
-              )
-                restore(i)
+              const key = crypto.randomUUID()
+              if (confirm('Move this item to Trash for 30 days? Inventory will stay unchanged.') &&
+                await write(s => moveToTrash(s, { kind: 'grocery-item', id: i.id }, key)))
+                restore({ id: key, title: i.title })
             }}
           >
             <Trash2 />
@@ -346,9 +344,7 @@ function Cart({ list, rows }: { list: ShoppingList; rows: Item[] }) {
           className="button"
           onClick={async () => {
             if (
-              await write((s) => {
-                s.items.push(deleted)
-              })
+              await write(s => restoreTrash(s, deleted.id))
             )
               restore(undefined)
           }}
@@ -367,7 +363,7 @@ export function Groceries({ selected }: { selected: Date }) {
     [query, search] = useState(''),
     [archive, filter] = useState(!!state.lists.find((l) => l.id === id)?.archived),
     [editor, open] = useState<ShoppingList>(),
-    [removed, undo] = useState<{ list: ShoppingList; items: Item[] }>()
+    [removed, undo] = useState<{ id: string; list: ShoppingList }>()
   const lists = state.lists
     .filter(
       (l) =>
@@ -409,10 +405,7 @@ export function Groceries({ selected }: { selected: Date }) {
           className="button"
           onClick={async () => {
             if (
-              await write((s) => {
-                s.lists.push(removed.list)
-                s.items.push(...removed.items)
-              })
+              await write(s => restoreTrash(s, removed.id))
             ) {
               select(removed.list.id)
               filter(removed.list.archived)
@@ -512,14 +505,10 @@ export function Groceries({ selected }: { selected: Date }) {
                 className="icon-button"
                 aria-label="Delete list"
                 onClick={async () => {
-                  if (
-                    confirm('Delete list and all its items?') &&
-                    (await write((s) => {
-                      s.lists = s.lists.filter((l) => l.id !== list.id)
-                      s.items = s.items.filter((i) => i.listId !== list.id)
-                    }))
-                  )
-                    undo({ list, items: rows })
+                  const key = crypto.randomUUID()
+                  if (confirm('Move this list and its items to Trash for 30 days?') &&
+                    await write(s => moveToTrash(s, { kind: 'grocery-list', id: list.id }, key)))
+                    undo({ id: key, list })
                 }}
               >
                 <Trash2 />
