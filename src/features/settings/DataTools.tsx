@@ -109,7 +109,7 @@ export function DataTools() {
   async function replace() {
     if (!pending || !ack) return
 
-    if (await write((d) => Object.assign(d, reset ? blank() : pending))) {
+    if (await write((d) => Object.assign(d, reset ? blank() : pending), false, { clearNotebookRecovery: true })) {
       clearNoteDrafts()
       setMessage(reset ? 'Local data reset.' : 'Backup restored.')
       close()

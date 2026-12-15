@@ -114,3 +114,9 @@ Dexie v7 adds `goals: id,deadline,status`; backup version 6. Goals contain title
 
 ## M6 asset compatibility
 The existing LifeOS IndexedDB database remains schema v9; assets can now contain bounded JPEG or PNG Blobs. JSON backup v9 includes the actual image MIME type in the data URL; import accepts legacy v1–v8 as well. Portable ZIP names and Markdown references use .jpg or .png as appropriate. Do not downgrade to old releases after creating PNG assets. Offline Cache Storage is strictly separate from IndexedDB.
+
+## Notebook recovery storage (Dexie 10)
+
+Notebook image drafts use a local staging record keyed by note and editor owner. Each record commits the document and its unsaved JPEG/PNG blobs together. Recovery is confirmed in the editor only after that write succeeds. Notebook recovery is not part of the canonical JSON/ZIP backup: download a missing or unsaved draft separately.
+
+Permanent note deletion and full reset/replacement remove affected staged rows in the canonical transaction. Fences make an older editor's subsequent image staging fail rather than re-create cleared recovery data. Soft-trash preserves staging. Live assets are still pruned from saved records separately. Recovery never silently writes over a newer saved note. File backup version and legacy readers are unchanged. Back up before upgrading; pre-v10 builds are not supported against an already upgraded browser database.

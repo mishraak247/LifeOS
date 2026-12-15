@@ -25,8 +25,9 @@ import { checkDocument, safeLink, textExtensions } from '../../db/document'
 import { readDraft, readDrafts, storeDraft, removeDraft, type NoteDraft } from './draft'
 import { emergencyExport } from './emergency-export'
 import type { Note, Asset } from '../../db/living'
+import type { NotebookDraft, NotebookDraftEpoch } from '../../db/notebook-drafts'
 export function Paper({ note }: { note: Note }) {
-  const { state, write, setError } = usePlanner()
+  const { state, write, setError, db } = usePlanner()
   const host = useRef<HTMLDivElement>(null),
     file = useRef<HTMLInputElement>(null),
     retrySave = useRef<() => void>(() => undefined),
@@ -34,6 +35,9 @@ export function Paper({ note }: { note: Note }) {
     [status, report] = useState('Saved'),
     [recoveries, setRecoveries] = useState(() => readDrafts(note.id)),
     recovered = useRef<NoteDraft | undefined>(undefined),
+    recoveredImage = useRef<NotebookDraft | undefined>(undefined),
+    [imageDrafts, setImageDrafts] = useState<NotebookDraft[]>([]),
+    [recoveryReadError, setRecoveryReadError] = useState(false),
     [draftStatus, setDraftStatus] = useState(''),
     [exportStatus, setExportStatus] = useState(''),
     [exporting, setExporting] = useState(false),
@@ -41,12 +45,34 @@ export function Paper({ note }: { note: Note }) {
   const [session] = useState(() => ({
     note,
     write,
+    db,
+    epoch: undefined as Promise<NotebookDraftEpoch | undefined> | undefined,
     media: new Map(state.assets.map((a) => [a.id, a])),
     version: 0,
     owner: crypto.randomUUID(),
     base: JSON.stringify(note.doc),
     savedImages: new Set(state.assets.map(a=>a.id)),
   }))
+  useEffect(() => {
+    let active = true
+    let reading = 0
+    const refresh = () => {
+      const run = ++reading
+      void db.listNotebookDrafts(note.id).then(rows => {
+        if (active && run === reading) {
+          setImageDrafts(rows.filter(row => row.owner !== session.owner))
+          setRecoveryReadError(false)
+        }
+      }).catch(() => { if (active && run === reading) setRecoveryReadError(true) })
+    }
+    const timer = window.setTimeout(refresh, 0)
+    window.addEventListener('focus', refresh)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [db, note.id, session.owner])
   useEffect(() => {
     const element = host.current
     if (!element) return
@@ -55,14 +81,53 @@ export function Paper({ note }: { note: Note }) {
     let dirty = false
     let saving = false
     let journal: NoteDraft | undefined
+    let imageJournal: NotebookDraft | undefined
+    let stageSequence = 0
+    let mounted = true
+    let stagingTail: Promise<void> = Promise.resolve()
+    session.epoch ??= new Promise(resolve => window.setTimeout(() => {
+      void session.db.getNotebookEpoch(session.note.id).then(resolve, () => resolve(undefined))
+    }, 0))
+    function discardStaged(entry: NotebookDraft | undefined) {
+      if (!entry) return
+      stagingTail = stagingTail.then(async () => {
+        await session.db.dropNotebookDraft(entry.noteId, entry.owner, entry.stamp)
+      }).catch(() => { if (mounted) setRecoveryReadError(true) })
+    }
     function saveDraft(doc: JSONContent) {
+      const stage = ++stageSequence
+      const unavailable = 'Latest recovery copy unavailable. Download unsaved changes before closing.'
       try {
-        // Unsaved image blobs cannot be recovered from the journal. Do not claim otherwise.
-        if (checkDocument(doc).images.some(id=>!session.savedImages.has(id))) { setDraftStatus('Latest changes are not recoverable until new images save. Download unsaved changes before closing.'); return }
-        const entry = {owner:session.owner,base:session.base,body:JSON.stringify(doc)}
-        if (storeDraft(session.note.id,entry)) { journal=entry; setDraftStatus('Local recovery copy available.') }
-        else setDraftStatus('Latest recovery copy unavailable. Download unsaved changes before closing.')
-      } catch { setDraftStatus('Recovery copy unavailable.') }
+        const ids = checkDocument(doc).images.filter(id => !session.savedImages.has(id))
+        const entry = { owner: session.owner, base: session.base, body: JSON.stringify(doc) }
+        if (ids.length === 0) {
+          if (storeDraft(session.note.id, entry)) {
+            journal = entry
+            discardStaged(imageJournal)
+            imageJournal = undefined
+            setDraftStatus('Local recovery copy available.')
+          } else setDraftStatus(unavailable)
+          return
+        }
+        const assets = [...new Set(ids)].map(id => session.media.get(id))
+        if (!assets.every(asset => asset !== undefined)) { setDraftStatus(unavailable); return }
+        const snapshot = { ...entry, noteId: session.note.id, stamp: crypto.randomUUID(), assets }
+        imageJournal = snapshot
+        setDraftStatus('Staging images locally. Keep the editor open until recovery is confirmed.')
+        stagingTail = stagingTail.then(async () => {
+          if (stage !== stageSequence) return
+          const epoch = await session.epoch
+          const ok = !!epoch && await session.db.stageNotebookDraft(snapshot, epoch)
+          if (ok && stage === stageSequence && journal) {
+            removeDraft(session.note.id, journal)
+            journal = undefined
+          }
+          if (mounted && stage === stageSequence && dirty)
+            setDraftStatus(ok ? 'Local recovery copy with images available.' : unavailable)
+        }).catch(() => {
+          if (mounted && stage === stageSequence && dirty) setDraftStatus(unavailable)
+        })
+      } catch { setDraftStatus(unavailable) }
     }
     function warn(event: BeforeUnloadEvent) {
       if (!dirty) return
@@ -77,6 +142,7 @@ export function Paper({ note }: { note: Note }) {
       pending = undefined
       const version = ++session.version
       const savedJournal = journal
+      const savedImage = imageJournal
       const baseAtWrite = session.base
       void session
         .write((s) => {
@@ -95,6 +161,14 @@ export function Paper({ note }: { note: Note }) {
             session.base=JSON.stringify(doc)
             for (const id of checkDocument(doc).images) session.savedImages.add(id)
             if(savedJournal) removeDraft(session.note.id,savedJournal)
+            discardStaged(savedImage)
+            if(imageJournal === savedImage) imageJournal = undefined
+            if(recoveredImage.current?.body === JSON.stringify(doc)) {
+              const restored = recoveredImage.current
+              discardStaged(restored)
+              recoveredImage.current = undefined
+              if (mounted) setImageDrafts(rows => rows.filter(row => row.stamp !== restored.stamp || row.owner !== restored.owner))
+            }
             if(recovered.current?.body===JSON.stringify(doc)){
               removeDraft(session.note.id,recovered.current)
               recovered.current=undefined
@@ -170,6 +244,7 @@ export function Paper({ note }: { note: Note }) {
     window.addEventListener('pagehide', flush)
     window.addEventListener('beforeunload', warn)
     return () => {
+      mounted = false
       window.removeEventListener('storage',refresh)
       window.removeEventListener('pagehide', flush)
       window.removeEventListener('beforeunload', warn)
@@ -241,6 +316,45 @@ export function Paper({ note }: { note: Note }) {
       if (!editor.commands.setContent(doc,{emitUpdate:true,errorOnInvalidContent:true})) throw Error('Invalid document')
     } catch { recovered.current=undefined; setError('Draft could not be restored safely.') }
   }
+  async function restoreImageDraft(draft: NotebookDraft) {
+    if (!editor || status !== 'Saved') return
+    try {
+      const current = (await db.listNotebookDrafts(note.id)).find(row => row.owner === draft.owner)
+      if (!current || current.stamp !== draft.stamp) throw Error('Recovery copy changed. Reopen the note to review it.')
+      const canonical = JSON.stringify(note.doc)
+      if (canonical !== current.base || JSON.stringify(editor.getJSON()) !== canonical)
+        throw Error('Saved note or current editor differs from the draft base. Download this copy instead.')
+      const doc = JSON.parse(current.body) as JSONContent
+      const imageIds = new Set(checkDocument(doc).images)
+      for (const asset of current.assets) {
+        if (!imageIds.has(asset.id)) throw Error('Unexpected recovery image.')
+        const image = await createImageBitmap(asset.blob)
+        const tooLarge = Math.max(image.width, image.height) > 2048
+        image.close()
+        if (tooLarge) throw Error('Recovery image exceeds the allowed dimensions.')
+      }
+      const ids = new Set([...state.assets.map(asset => asset.id), ...current.assets.map(asset => asset.id)])
+      if ([...imageIds].some(id => !ids.has(id))) throw Error('Recovery image is missing. Download the available content.')
+      if (editor.isDestroyed || JSON.stringify(editor.getJSON()) !== canonical) throw Error('The editor changed during recovery.')
+      for (const asset of current.assets) if (!session.media.has(asset.id)) session.media.set(asset.id, asset)
+      recoveredImage.current = current
+      if (!editor.commands.setContent(doc, { emitUpdate: true, errorOnInvalidContent: true })) throw Error('Invalid recovery document.')
+    } catch (error) {
+      recoveredImage.current = undefined
+      setError(error instanceof Error ? error.message : 'Draft could not be restored safely.')
+    }
+  }
+  async function downloadImageDraft(draft: NotebookDraft) {
+    try {
+      const media = new Map([...session.media, ...draft.assets.map(a => [a.id, a] as const)])
+      const doc = JSON.parse(draft.body) as JSONContent
+      const result = await emergencyExport(note.id, doc, media)
+      downloadJSON(result, 'LifeOS-staged-note.json')
+      setExportStatus(result.missingAssets.length
+        ? 'Recovery download requested. The file lists missing images.'
+        : 'Recovery download requested with all referenced images.')
+    } catch { setError('Recovery copy could not be downloaded.') }
+  }
   function downloadJSON(data:unknown,name:string){
     const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}))
     const a=document.createElement('a');a.href=url;a.download=name;a.click()
@@ -297,6 +411,25 @@ export function Paper({ note }: { note: Note }) {
         {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
       </div>
       {exportStatus&&<p role="status" className="surface panel">{exportStatus}</p>}
+      {recoveryReadError && <p role="status">Some image recovery records may be unavailable. Keep an emergency download before closing.</p>}
+      {imageDrafts.length > 0 && <section className="surface panel" aria-label="Notebook image recovery drafts">
+        <h3>Image recovery drafts ({imageDrafts.length})</h3>
+        <p>Review each copy before applying it. A newer saved note will not be overwritten.</p>
+        {imageDrafts.map((draft, i) => <div className="panel" key={draft.owner}>
+          <p>Image draft {i + 1}: {previewDraft(draft)} · {draft.assets.length} staged image(s)</p>
+          <div className="flow">
+            <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover image draft</button>
+            <button className="button" onClick={() => void downloadImageDraft(draft)}>Download image draft</button>
+            <button className="button" onClick={() => {
+              if (!confirm('Discard only this image recovery copy?')) return
+              void db.dropNotebookDraft(note.id, draft.owner, draft.stamp).then(ok => {
+                if (ok) setImageDrafts(rows => rows.filter(row => row.owner !== draft.owner || row.stamp !== draft.stamp))
+                else setError('Recovery copy changed. Review the latest copy before discarding.')
+              }).catch(() => setError('Recovery copy could not be discarded.'))
+            }}>Discard image draft</button>
+          </div>
+        </div>)}
+      </section>}
       <div className="format" role="group" aria-label="Text formatting">
         {actions.map(([name, Icon, act, mark]) => (
           <button

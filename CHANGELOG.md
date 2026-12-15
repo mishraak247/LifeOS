@@ -89,3 +89,9 @@
 - Notebook: bounded best-effort recovery drafts, explicit conflict-safe recovery UI and cleanup on reset/permanent note deletion.
 - Vision: transient multi-selection and batch movement, duplication and deletion.
 - Added consolidated final verification/finish instructions. Full production verification remains pending.
+
+## Release candidate: Notebook recovery checkpoint
+
+- Correct the partial-export browser fixture by placing the caret beyond the first image rather than replacing the selected node.
+- Stage Notebook documents and pending images in a local IndexedDB transaction, with per-editor recovery copies, explicit failure warnings, and revision-safe recovery.
+- Share deletion/reset transactions with staging cleanup; keep temporary recovery records out of canonical exports.

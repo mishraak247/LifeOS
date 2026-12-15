@@ -41,7 +41,7 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
     }
   }, [prefs])
 
-  async function write(update: (draft: Planner) => void, canUndo = false) {
+  async function write(update: (draft: Planner) => void, canUndo = false, options?: { clearNotebookRecovery?: boolean }) {
     if (sample) return false
     const generation = version.current
     setError('')
@@ -64,7 +64,7 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
       const pending = queue.current.then(async () => {
         if (generation !== version.current) return
         try {
-          committed.current = await db.save(next)
+          committed.current = await db.save(next, options)
         } catch (e) {
           version.current++
           current.current = committed.current
@@ -89,6 +89,7 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
   }
   return {
     state: sample ? blank() : state,
+    db,
     sample,
     write,
     editor,

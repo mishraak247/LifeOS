@@ -1,6 +1,7 @@
 import { migratePhotos } from './assets'
 import { checked } from './schema'
 import Dexie, { type Table } from 'dexie'
+import { maxNotebookDrafts, maxNotebookDraftBytes, maxNotebookDraftTotal, notebookDraftBytes, validNotebookDraftKey, type NotebookDraft, type NotebookDraftEpoch } from './notebook-drafts'
 import { blank, defaults, maxBytes, newTask, validate, type Planner } from './schema'
 
 // Only touch changed keys. Replacing a backup and editing one checkbox use the same transaction path.
@@ -95,6 +96,48 @@ export class PlannerDB extends Dexie {
     this.version(7).stores({ goals: 'id,deadline,status' })
     this.version(8).stores({ advancedTrackers: 'id', supplements: 'id', workoutPlans: 'id', workoutSessions: 'id,date,planId' })
     this.version(9).stores({ focusRuns: 'id,status,started', reminders: 'id,date', principles: 'id' })
+    this.version(10).stores({ notebookDrafts: '[noteId+owner],noteId', notebookDraftFences: 'key' })
+  }
+
+  private get notebookDrafts() { return this.table<NotebookDraft, [string, string]>('notebookDrafts') }
+  private get notebookDraftFences() { return this.table<{ key: string; epoch: string }, string>('notebookDraftFences') }
+  private async readNotebookEpoch(noteId: string): Promise<NotebookDraftEpoch> {
+    const [global, note] = await this.notebookDraftFences.bulkGet(['global', 'note:' + noteId])
+    return { global: global?.epoch ?? '', note: note?.epoch ?? '' }
+  }
+  async getNotebookEpoch(noteId: string) {
+    if (!validNotebookDraftKey(noteId)) throw Error('Invalid note.')
+    return this.transaction('r', this.notebookDraftFences, () => this.readNotebookEpoch(noteId))
+  }
+  async stageNotebookDraft(draft: NotebookDraft, expected: NotebookDraftEpoch) {
+    const bytes = notebookDraftBytes(draft)
+    if (bytes > maxNotebookDraftBytes) return false
+    const { noteId, owner, stamp, base, body } = draft
+    const clean = { noteId, owner, stamp, base, body, assets: draft.assets.map(({ id, blob }) => ({ id, blob })) }
+    return this.transaction('rw', [this.notebookDrafts, this.notebookDraftFences, this.table('notes')], async () => {
+      const note = await this.table('notes').get(noteId)
+      const fence = await this.readNotebookEpoch(noteId)
+      if (!note || note.trash || fence.global !== expected.global || fence.note !== expected.note) return false
+      if (await this.notebookDrafts.count() > maxNotebookDrafts) return false
+      const others = (await this.notebookDrafts.toArray()).filter(row => row.noteId !== noteId || row.owner !== owner)
+      if (others.length >= maxNotebookDrafts || others.reduce((sum, row) => sum + notebookDraftBytes(row), bytes) > maxNotebookDraftTotal) return false
+      await this.notebookDrafts.put(clean)
+      return true
+    })
+  }
+  async listNotebookDrafts(noteId: string) {
+    if (!validNotebookDraftKey(noteId)) return []
+    return (await this.notebookDrafts.where('noteId').equals(noteId).limit(maxNotebookDrafts).toArray())
+      .filter(row => notebookDraftBytes(row) <= maxNotebookDraftBytes)
+  }
+  async dropNotebookDraft(noteId: string, owner: string, stamp: string) {
+    if (![noteId, owner, stamp].every(validNotebookDraftKey)) return false
+    return this.transaction('rw', this.notebookDrafts, async () => {
+      const key: [string, string] = [noteId, owner]
+      if ((await this.notebookDrafts.get(key))?.stamp !== stamp) return false
+      await this.notebookDrafts.delete(key)
+      return true
+    })
   }
   async load(immutable = false) {
     const { revision, data } = await this.transaction('r', this.tables, async () => {
@@ -144,7 +187,7 @@ export class PlannerDB extends Dexie {
       return blank()
     return this.load(true)
   }
-  async save(input: Planner) {
+  async save(input: Planner, options?: { clearNotebookRecovery?: boolean }) {
     const data = checked(input)
     // A saved planner must always fit the restore size limit.
     if (backupBytes(data) > maxBytes)
@@ -175,6 +218,18 @@ export class PlannerDB extends Dexie {
       await reconcile(this.table('items'), this.snapshot.items, data.items, (r) => r.id)
       await reconcile(this.table('recipes'), this.snapshot.recipes, data.recipes, (r) => r.id)
       await reconcile(this.table('meals'), this.snapshot.meals, data.meals, (r) => r.id)
+      // Keep purge and saved planner changes in the same commit, and fence old editors.
+      if (options?.clearNotebookRecovery) {
+        await this.notebookDrafts.clear()
+        await this.notebookDraftFences.clear()
+        await this.notebookDraftFences.put({ key: 'global', epoch: crypto.randomUUID() })
+      } else if (this.snapshot.notes !== data.notes) {
+        const ids = new Set(data.notes.map(n => n.id))
+        for (const old of this.snapshot.notes) if (!ids.has(old.id)) {
+          await this.notebookDrafts.where('noteId').equals(old.id).delete()
+          await this.notebookDraftFences.put({ key: 'note:' + old.id, epoch: crypto.randomUUID() })
+        }
+      }
       await reconcile(this.table('notes'), this.snapshot.notes, data.notes, (r) => r.id)
       await reconcile(this.table('folders'), this.snapshot.folders, data.folders, (r) => r.id)
       await reconcile(this.table('assets'), this.snapshot.assets, data.assets, (r) => r.id)
