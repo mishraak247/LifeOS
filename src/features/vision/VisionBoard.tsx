@@ -76,6 +76,10 @@ export function VisionBoard() {
       setZoom(clamp(Math.floor(100*Math.min(innerWidth/BOARD_WIDTH,innerHeight/BOARD_HEIGHT)),20,150))
     }
     fit()
+    if (typeof ResizeObserver !== 'function') {
+      window.addEventListener('resize',fit)
+      return()=>window.removeEventListener('resize',fit)
+    }
     const observer=new ResizeObserver(fit)
     observer.observe(view)
     return()=>observer.disconnect()
@@ -116,13 +120,15 @@ export function VisionBoard() {
     setSelected(ids.length===1?id:'');setBatch(ids.length>1?ids:[])
   }
   function down(e:ReactPointerEvent<SVGSVGElement>){
-    if(busy||locked.current||pan||e.button!==0||!board)return
+    if(busy||locked.current||drag.current||!e.isPrimary||pan||e.button!==0||!board)return
     const target=e.target as Element,id=target.closest('[data-layer]')?.getAttribute('data-layer'),item=board.layers.find(l=>l.id===id)
     if(!item){setSelected('');setBatch([]);return}
     const ids=expandedSelection(board,[item.id])
     e.preventDefault();e.currentTarget.focus();selectObject(item.id)
     drag.current={layer:item,layers:board.layers,ids,boardId:board.id,start:point(e),mode:ids.length===1&&target.hasAttribute('data-resize')?'resize':'move',pointer:e.pointerId}
-    live.current=null;e.currentTarget.setPointerCapture(e.pointerId)
+    live.current=null
+    try { e.currentTarget.setPointerCapture(e.pointerId) }
+    catch { drag.current=null;setPreview(null) }
   }
   function moving(e:ReactPointerEvent<SVGSVGElement>){
     const d=drag.current;if(!d||d.pointer!==e.pointerId)return
@@ -188,7 +194,7 @@ export function VisionBoard() {
         <span className="vision-divider"/><button className="button" disabled={busy||!past.length} onClick={()=>void undo()}>Undo</button><button className="button" disabled={busy||!future.length} onClick={()=>void undo(true)}>Redo</button><button className="button" disabled={busy||!!preview} onClick={()=>{if(svg.current)void run(async()=>{await exportPNG(svg.current!,board,state.assets);setMessage('PNG export requested.');return false})}}>Download PNG</button>
       <button className="button" type="button" aria-expanded={inspectorOpen} aria-controls="vision-inspector" onClick={()=>setInspectorOpen(v=>!v)}>Layers and board style</button>
       </div>
-      <div className={'vision-workspace'+(inspectorOpen?'':' vision-canvas-only')}><div className="surface vision-canvas-panel"><div className="vision-canvas-top"><span>1200 × 800 · {board.layers.length} objects</span><label>Zoom <input type="range" min="20" max="150" step="1" value={zoom} onChange={e=>{setFitting(false);setZoom(Number(e.target.value))}}/>{zoom}%</label><button className="button" onClick={()=>setFitting(true)}>Fit</button><button className="button" aria-pressed={pan} onClick={()=>setPan(p=>!p)}>{pan?'Pan on':'Pan off'}</button></div><div ref={viewport} className="vision-viewport"><svg ref={svg} className={'vision-canvas'+(pan?' vision-pan':'')} xmlns="http://www.w3.org/2000/svg" width={BOARD_WIDTH*zoom/100} height={BOARD_HEIGHT*zoom/100} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} tabIndex={0} onKeyDown={nudge} onPointerDown={down} onPointerMove={moving} onPointerUp={end} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} aria-label="Vision board canvas" role="group">
+      <div className={'vision-workspace'+(inspectorOpen?'':' vision-canvas-only')}><div className="surface vision-canvas-panel"><div className="vision-canvas-top"><span>1200 × 800 · {board.layers.length} objects</span><label>Zoom <input type="range" min="20" max="150" step="1" value={zoom} onChange={e=>{setFitting(false);setZoom(Number(e.target.value))}}/>{zoom}%</label><button className="button" onClick={()=>setFitting(true)}>Fit</button><button className="button" aria-pressed={pan} onClick={()=>setPan(p=>!p)}>{pan?'Pan on':'Pan off'}</button></div><div ref={viewport} className="vision-viewport"><svg ref={svg} className={'vision-canvas'+(pan?' vision-pan':'')} xmlns="http://www.w3.org/2000/svg" width={BOARD_WIDTH*zoom/100} height={BOARD_HEIGHT*zoom/100} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} tabIndex={0} onKeyDown={nudge} onPointerDown={down} onPointerMove={moving} onPointerUp={e=>end(e)} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} aria-label="Vision board canvas" role="group">
         <defs><pattern id="vision-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#766d60" opacity=".25"/></pattern><pattern id="vision-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#766d60" opacity=".2"/></pattern></defs>
         <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={board.background}/>{board.pattern!=='plain'&&<rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={`url(#vision-${board.pattern})`}/>}
         {board.layers.map(original=>{const l=preview?.find(x=>x.id===original.id)??original;return <g key={l.id} data-layer={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><rect width={l.width} height={l.height} fill="transparent"/><Artwork layer={l} assets={state.assets}/></g>})}

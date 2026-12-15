@@ -15,10 +15,19 @@ export function FlipClock({ seconds }: { seconds: number }) {
 type DisplayProps = { seconds: number; status: string; title: string; action: string; busy: boolean; onAction: () => void; onClose: () => void }
 export function FocusDisplay({ seconds, status, title, action, busy, onAction, onClose }: DisplayProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const fullscreenContent = useRef<HTMLDivElement>(null)
+  const fullscreenPending = useRef(false)
   const [fullscreenMessage, setFullscreenMessage] = useState('')
   const [keepAwake, setKeepAwake] = useState(false)
   const [awakeStatus, setAwakeStatus] = useState('Off')
-  useEffect(() => { const dialog = ref.current; dialog?.showModal(); return () => { if (dialog?.open) dialog.close() } }, [])
+  useEffect(() => {
+    const dialog = ref.current, content = fullscreenContent.current
+    dialog?.showModal()
+    return () => {
+      if (content && document.fullscreenElement === content) void document.exitFullscreen().catch(() => undefined)
+      if (dialog?.open) dialog.close()
+    }
+  }, [])
   useEffect(() => {
     if (!keepAwake) return
     let disposed = false, pending = false
@@ -41,16 +50,23 @@ export function FocusDisplay({ seconds, status, title, action, busy, onAction, o
     return () => { disposed = true; document.removeEventListener('visibilitychange', acquire); void lock?.release().catch(() => undefined) }
   }, [keepAwake])
   async function toggleFullscreen() {
+    const content = fullscreenContent.current
+    if (!content || fullscreenPending.current) return
+    fullscreenPending.current = true
     try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else if (ref.current?.firstElementChild && document.fullscreenEnabled) await ref.current.firstElementChild.requestFullscreen()
-      else throw Error('Unavailable')
+      if (document.fullscreenElement === content) await document.exitFullscreen()
+      else if (document.fullscreenElement) throw Error('Another element is fullscreen')
+      else if (document.fullscreenEnabled && typeof content.requestFullscreen === 'function') {
+        await content.requestFullscreen()
+        if (!content.isConnected && document.fullscreenElement === content) await document.exitFullscreen()
+      } else throw Error('Unavailable')
       setFullscreenMessage('')
     } catch { setFullscreenMessage('Browser fullscreen unavailable. The distraction-free view is still available.') }
+    finally { fullscreenPending.current = false }
   }
   return <dialog ref={ref} className="focus-display" aria-label="Distraction-free focus clock" onCancel={e => { e.preventDefault(); onClose() }}>
-    <div className="focus-fullscreen-content">
-    <div className="focus-display-toolbar"><span>{title}</span><button type="button" onClick={()=>void toggleFullscreen()}>Toggle browser fullscreen</button><button type="button" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>undefined);onClose()}} autoFocus>Exit focus view <span aria-hidden="true">×</span></button></div>
+    <div className="focus-fullscreen-content" ref={fullscreenContent}>
+    <div className="focus-display-toolbar"><span>{title}</span><button type="button" onClick={()=>void toggleFullscreen()}>Toggle browser fullscreen</button><button type="button" onClick={onClose} autoFocus>Exit focus view <span aria-hidden="true">×</span></button></div>
     <div className="focus-display-main">
       <FlipClock seconds={seconds}/>
       <button type="button" className="focus-display-action" aria-label={action} disabled={busy} onClick={onAction}>{action === 'Pause' ? 'Ⅱ' : action === 'Record completed session' ? '✓' : '▶'}</button>

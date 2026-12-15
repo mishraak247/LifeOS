@@ -25,3 +25,37 @@ test('full-screen focus fits a narrow mobile viewport',async({page})=>{
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+
+test('denied fullscreen request keeps the timer usable',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:true})
+    Element.prototype.requestFullscreen=async()=>{throw new DOMException('Denied','NotAllowedError')}
+  })
+  await page.goto('./#/timer')
+  await page.getByRole('button',{name:'Full-screen flip clock'}).click()
+  const dialog=page.getByRole('dialog',{name:'Distraction-free focus clock'})
+  await dialog.getByRole('button',{name:'Toggle browser fullscreen'}).click()
+  await expect(dialog.getByText(/Browser fullscreen unavailable/)).toBeVisible()
+  await dialog.getByRole('button',{name:'Start session'}).click()
+  await expect(dialog.getByRole('button',{name:'Pause',exact:true})).toBeVisible()
+  await dialog.getByRole('button',{name:'Pause',exact:true}).click()
+  await expect(dialog.getByRole('button',{name:'Resume',exact:true})).toBeVisible()
+  await dialog.getByRole('button',{name:'Exit focus view'}).click()
+  await expect(page.getByRole('button',{name:'Resume',exact:true})).toBeVisible()
+})
+
+test('focus display does not exit fullscreen owned by another element',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(document,'fullscreenElement',{configurable:true,get:()=>document.documentElement})
+    document.exitFullscreen=async()=>{ document.documentElement.dataset.exitCalled='yes' }
+  })
+  await page.goto('./#/timer')
+  await page.getByRole('button',{name:'Full-screen flip clock'}).click()
+  const dialog=page.getByRole('dialog',{name:'Distraction-free focus clock'})
+  await dialog.getByRole('button',{name:'Toggle browser fullscreen'}).click()
+  await expect(dialog.getByText(/Browser fullscreen unavailable/)).toBeVisible()
+  await dialog.getByRole('button',{name:'Exit focus view'}).click()
+  await expect(dialog).toHaveCount(0)
+  expect(await page.locator('html').getAttribute('data-exit-called')).toBeNull()
+})
