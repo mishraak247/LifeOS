@@ -20,9 +20,10 @@ import {
   Redo,
 } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
-import { attachImage, compress, encode } from '../../db/assets'
+import { attachImage, compress } from '../../db/assets'
 import { checkDocument, safeLink, textExtensions } from '../../db/document'
 import { readDraft, readDrafts, storeDraft, removeDraft, type NoteDraft } from './draft'
+import { emergencyExport } from './emergency-export'
 import type { Note, Asset } from '../../db/living'
 export function Paper({ note }: { note: Note }) {
   const { state, write, setError } = usePlanner()
@@ -34,6 +35,8 @@ export function Paper({ note }: { note: Note }) {
     [recoveries, setRecoveries] = useState(() => readDrafts(note.id)),
     recovered = useRef<NoteDraft | undefined>(undefined),
     [draftStatus, setDraftStatus] = useState(''),
+    [exportStatus, setExportStatus] = useState(''),
+    [exporting, setExporting] = useState(false),
     [, paint] = useState(0)
   const [session] = useState(() => ({
     note,
@@ -244,18 +247,29 @@ export function Paper({ note }: { note: Note }) {
     window.setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
   async function downloadUnsaved(){
-    if(!editor)return
+    if(!editor||exporting)return
     const doc=editor.getJSON()
+    const media=new Map(session.media)
+    setExporting(true)
+    setExportStatus('')
     try{
-      const assets=await Promise.all([...new Set(checkDocument(doc).images)].map(async id=>{
-        const asset=session.media.get(id)
-        if(!asset)throw Error('Image unavailable.')
-        return {id,data:await encode(asset.blob)}
-      }))
-      downloadJSON({format:'LifeOS emergency note recovery',version:1,noteId:note.id,doc,assets},'LifeOS-unsaved-note.json')
-    }catch{
-      downloadJSON({format:'LifeOS emergency note recovery (document only)',version:1,noteId:note.id,doc},'LifeOS-unsaved-note-document.json')
-      setError('Downloaded document only. Image export failed.')
+      let result
+      try {
+        result=await emergencyExport(note.id,doc,media)
+      } catch {
+        downloadJSON({format:'LifeOS emergency note recovery (document only)',version:1,noteId:note.id,doc,assets:[],imageManifestUnavailable:true},'LifeOS-unsaved-note-document.json')
+        setExportStatus('Document-only download requested. Image references could not be validated; no images are included.')
+        return
+      }
+      const missing=result.missingAssets.length, included=result.assets.length
+      downloadJSON(result,missing?(included?'LifeOS-unsaved-note-partial.json':'LifeOS-unsaved-note-document.json'):'LifeOS-unsaved-note.json')
+      setExportStatus(missing
+        ? 'Partial download requested: '+included+' image(s) included; '+missing+' image(s) missing. The file lists the missing image IDs. Keep the editor open if you still need those images.'
+        : 'Download requested: document and all '+included+' referenced image(s) included. This is not a saved note.')
+    } catch {
+      setExportStatus('Download could not be prepared. Keep this editor open and retry.')
+    } finally {
+      setExporting(false)
     }
   }
   function previewDraft(draft:NoteDraft){
@@ -277,6 +291,12 @@ export function Paper({ note }: { note: Note }) {
           </div>
         </div>)}
       </section>}
+      <div className="flow" aria-label="Notebook save and recovery">
+        <small className="grow" role="status">{status} {draftStatus}</small>
+        {status !== 'Saved' && <button className="button" disabled={!editor||exporting} onClick={()=>void downloadUnsaved()}>Download unsaved changes</button>}
+        {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
+      </div>
+      {exportStatus&&<p role="status" className="surface panel">{exportStatus}</p>}
       <div className="format" role="group" aria-label="Text formatting">
         {actions.map(([name, Icon, act, mark]) => (
           <button
@@ -334,9 +354,6 @@ export function Paper({ note }: { note: Note }) {
       <div className="paper-body" ref={host} />
       <div className="flow">
         <small className="grow">Ctrl / ⌘ + B, I, U · Z to undo</small>
-        <small role="status">{status} {draftStatus}</small>
-        {status !== 'Saved' && <button className="button" disabled={!editor} onClick={()=>void downloadUnsaved()}>Download unsaved changes</button>}
-        {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
       </div>
     </>
   )
