@@ -16,7 +16,7 @@ const recoveryFile = z.strictObject({
   version: z.literal(1),
   noteId: z.uuid(),
   doc: z.custom<JSONContent>((value) => !!value && typeof value === "object"),
-  assets: z.array(z.strictObject({ id: z.uuid(), data: z.string() })).max(5000),
+  assets: z.array(z.strictObject({ id: z.uuid(), data: z.string() })).max(5000).optional(),
   missingAssets: z
     .array(
       z.strictObject({
@@ -38,16 +38,24 @@ async function readCopy(file: File) {
       return value;
     }),
   );
+  // Early emergency exports omitted the asset manifest only when exporting
+  // document-only recovery. Keep that specific historical shape readable.
+  const legacyDocumentOnly =
+    input.format === "LifeOS emergency note recovery (document only)" &&
+    input.assets === undefined &&
+    input.missingAssets === undefined &&
+    input.imageManifestUnavailable === undefined;
+  if (input.assets === undefined && !legacyDocumentOnly) throw Error();
   const needed = new Set(checkDocument(input.doc).images);
   const copies = new Map<string, string>();
-  const assets = input.assets.map(({ id, data }) => {
+  const assets = (input.assets ?? []).map(({ id, data }) => {
     if (!needed.delete(id)) throw Error();
     const asset = unpack(crypto.randomUUID(), data);
     copies.set(id, asset.id);
     return asset;
   });
   await checkPhotos({ ...blank(), assets });
-  if (!input.imageManifestUnavailable) {
+  if (!input.imageManifestUnavailable && !legacyDocumentOnly) {
     const missing = new Set(input.missingAssets?.map((entry) => entry.id));
     if (
       missing.size !== needed.size ||

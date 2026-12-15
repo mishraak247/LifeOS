@@ -124,3 +124,48 @@ test("reset remains unavailable during backup validation", async ({ page }) => {
   await expect(reset).toBeEnabled();
   await expect(page.getByRole("alert")).toContainText("Cannot import");
 });
+
+
+test("older document-only recovery downloads import safely without image metadata", async ({ page }) => {
+  await page.goto("./#/notebook");
+  const noteId = "10c79b3d-6f8c-45db-9d8d-7b42c0e4d74b";
+  const imageId = "26b0d5d7-4d98-4bf7-984e-47b45a83fc8b";
+  const legacy = {
+    format: "LifeOS emergency note recovery (document only)",
+    version: 1,
+    noteId,
+    doc: {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Legacy recovery text" }] },
+        { type: "image", attrs: { src: imageId } },
+      ],
+    },
+  };
+  const upload = (data: unknown) => page.getByLabel("Emergency note file").setInputFiles({
+    name: "legacy-copy.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
+  // Missing metadata is not permitted for a purported complete export.
+  await upload({ ...legacy, format: "LifeOS emergency note recovery" });
+  await expect(page.getByText(/Choose a valid LifeOS emergency/)).toBeVisible();
+  await expect(page.getByText("0 notes", { exact: true })).toBeVisible();
+  // Cancellation must not create a record.
+  page.once("dialog", dialog => dialog.dismiss());
+  await upload(legacy);
+  await expect(page.getByText("Import canceled.", { exact: true })).toBeVisible();
+  await expect(page.getByText("0 notes", { exact: true })).toBeVisible();
+  // Explicitly accept the missing image placeholder.
+  page.once("dialog", dialog => dialog.accept());
+  await upload(legacy);
+  await expect(page.getByText("Saved a new recovery copy.", { exact: true })).toBeVisible();
+  const body = page.getByRole("textbox", { name: "Note body" });
+  await expect(body).toContainText("Legacy recovery text");
+  await expect(body).toContainText("[Missing image: " + imageId + "]");
+  await expect(body.locator("img")).toHaveCount(0);
+  await page.reload();
+  await expect(body).toContainText("Legacy recovery text");
+  await expect(body).toContainText("[Missing image: " + imageId + "]");
+  await expect(page.getByText("1 note", { exact: true })).toBeVisible();
+});
