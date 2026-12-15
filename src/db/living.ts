@@ -106,7 +106,8 @@ export function references(s: Planner) {
     [...s.products, ...s.recipes]
       .map((p) => p.photo)
       .filter(Boolean)
-      .concat(s.notes.flatMap((n) => inspect(n.doc).images), s.settings.avatar ? [s.settings.avatar] : [], s.visionBoards.flatMap(b => b.layers.flatMap(l => l.asset ? [l.asset] : []))),
+      .concat(s.notes.flatMap((n) => inspect(n.doc).images), s.settings.avatar ? [s.settings.avatar] : [], s.visionBoards.flatMap(b => b.layers.flatMap(l => l.asset ? [l.asset] : [])),
+        s.trash.flatMap(({payload:p}) => p.kind === 'vision-board' ? p.board.layers.flatMap(l=>l.asset?[l.asset]:[]) : [])),
   )
 }
 function ids(rows: { id: string }[]) {
@@ -144,8 +145,6 @@ export function checkLiving(s: Planner) {
     )
       throw Error('Missing note link.')
   for (const m of s.meals) if (m.recipeId && !recipes.has(m.recipeId)) throw Error('Unknown recipe.')
-  const slots = new Set(s.meals.map((m) => m.date + m.slot.trim().toLowerCase().replace(/\s+/g, ' ')))
-  if (slots.size !== s.meals.length) throw Error('Duplicate meal slot.')
   const seen = new Set<string>()
   for (const i of s.items) {
     if (

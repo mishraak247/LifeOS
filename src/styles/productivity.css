@@ -54,3 +54,22 @@ dialog.focus-display::backdrop {background:#000}
 @media (prefers-reduced-motion:reduce) {.flip-motion {animation:none}}
 [data-reduce=true] .flip-motion {animation:none}
 .ambient-controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end;width:100%;justify-content:center}.ambient-controls label{display:grid;gap:4px;min-width:0}.ambient-controls input[type=range]{max-width:130px}.focus-fullscreen-content{display:grid;grid-template-rows:auto minmax(min-content,1fr) auto;gap:12px;min-height:100%;background:#000;color:#eee}.focus-fullscreen-content:fullscreen{padding:16px;box-sizing:border-box;overflow:auto}.focus-display[open]{grid-template-rows:1fr!important}.focus-task-totals{display:grid;gap:6px;text-align:left}.focus-task-totals p{margin:0}
+
+.focus-workspace { width:min(58rem,calc(100% - 1.5rem)); max-height:calc(100dvh - 1.5rem); overflow:auto; border:1px solid var(--wash); border-radius:22px; padding:clamp(12px,3vw,24px); background:var(--surface); color:var(--ink); }
+.focus-workspace::backdrop { background:rgb(16 27 30 / .72); }
+.focus-workspace-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.focus-workspace-header h2 { margin:0; }
+.focus-workspace-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,14rem); gap:12px; align-items:start; }
+.focus-workspace-scene { display:grid; justify-items:center; gap:12px; text-align:center; padding:clamp(16px,4vw,44px); min-width:0; border-radius:18px; color:#fff; background:radial-gradient(ellipse at 70% 0%,#6a604c,transparent 55%),linear-gradient(155deg,#334a51,#213b3b 53%,#182729); }
+.focus-workspace-scene h3 { margin:0; overflow-wrap:anywhere; }
+.focus-workspace-scene .focus-ring { --sage:#abedc8; --wash:#415051; --surface:#182729; }
+.focus-workspace-scene .flow { justify-content:center; flex-wrap:wrap; }
+.focus-workspace-scene .button { background:#f3f9f4; color:#172f27; }
+.focus-workspace-sidebar { border:1px solid var(--border); border-radius:12px; padding:12px; min-width:0; overflow-wrap:anywhere; }
+.focus-workspace-sidebar summary { cursor:pointer; }
+.focus-workspace-sidebar fieldset { border:0; margin:12px 0 0; padding:0; display:grid; gap:4px; min-width:0; }
+.focus-workspace-sidebar label { padding:6px 0; }
+.focus-workspace-history li { padding:8px 0; overflow-wrap:anywhere; }
+.focus-workspace-history li > * { display:block; }
+@media (max-width:620px) { .focus-workspace-grid { grid-template-columns:minmax(0,1fr); } }
+.focus-workspace-scene .focus-ring small { color:#d2e5dd; }

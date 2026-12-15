@@ -200,3 +200,31 @@ test('format toolbar, safe paste, table, checklist and reopen offline', async ({
   await p.goto('./#/notebook')
   await expect(body).toContainText('Agenda')
 })
+test('multiple dishes share a slot, copy together and remove independently', async ({ page: p }, info) => {
+  await p.goto('./#/meals')
+  async function add(day: string, title: string) {
+    await p.getByRole('button', { name: new RegExp('Lunch .* on ' + day) }).click()
+    await p.getByLabel('Meal name').fill(title)
+    await button(p, 'Save meal').click()
+    await expect(p.getByRole('dialog')).toHaveCount(0)
+  }
+  await add('2026-12-14', 'Soup')
+  await add('2026-12-14', 'Bread')
+  await add('2026-12-15', 'Salad')
+  if (info.project.name === 'desktop') {
+    await p.locator('.slot.filled').filter({ hasText: 'Bread' }).dragTo(p.getByRole('button', { name: /Lunch.*Dish.*2026-12-15/ }))
+    await expect(p.locator('.meal-day').nth(1).locator('.slot.filled')).toHaveCount(2)
+  }
+  await button(p, 'Next week').click()
+  await button(p, 'Copy last week').click()
+  await expect(p.locator('.slot.filled')).toHaveCount(3)
+  await p.reload()
+  await button(p, 'Next week').click()
+  await expect(p.locator('.slot.filled')).toHaveCount(3)
+  await p.locator('.slot.filled').filter({ hasText: 'Bread' }).click()
+  p.once('dialog', (d) => d.accept())
+  await button(p, 'Delete meal').click()
+  await expect(p.locator('.slot.filled')).toHaveCount(2)
+  await expect(p.locator('.slot.filled').filter({ hasText: 'Soup' })).toHaveCount(1)
+  await expect(p.locator('.slot.filled').filter({ hasText: 'Salad' })).toHaveCount(1)
+})

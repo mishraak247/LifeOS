@@ -3,7 +3,7 @@ import { usePlanner } from '../../app/planner'
 import { permanentlyRemove, restoreTrash, trashTitle } from '../../db/trash'
 import { unexpiredTrash } from '../../db/trash-lifecycle'
 
-const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item' }
+const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item', project: 'Project', 'notebook-note': 'Notebook note', 'notebook-folder': 'Notebook folder', reminder: 'Reminder', event: 'Calendar event', 'vision-board': 'Vision Board' }
 export function PlannerTrash() {
   const { state, write } = usePlanner()
   const [, refresh] = useState(0)
@@ -16,11 +16,12 @@ export function PlannerTrash() {
     return () => window.clearTimeout(timer)
   })
   const rows = unexpiredTrash(state.trash).toSorted((a, b) => b.deletedAt - a.deletedAt)
-  return <section aria-label="Recently deleted tasks and groceries">
-    <h3>Tasks and groceries</h3>
-    <p className="hint">Restore tasks, grocery lists and grocery items within 30 days. Linked records must still be available.</p>
-    {rows.length === 0 ? <p>No deleted tasks or groceries.</p> : <ul className="settings-trash-list">
-      {rows.map(row => {
+  const basic = rows.filter(row => ['task','grocery-list','grocery-item'].includes(row.payload.kind))
+  const linked = rows.filter(row => ['project','notebook-note','notebook-folder'].includes(row.payload.kind))
+  const other=rows.filter(row=>!basic.includes(row)&&!linked.includes(row))
+  const render = (entries: typeof rows) => (
+    entries.length === 0 ? <p>No entries.</p> : <ul className="settings-trash-list">
+      {entries.map(row => {
         const title = trashTitle(row)
         return <li key={row.id}>
           <span><strong>{title}</strong><br /><small>{labels[row.payload.kind]} · Expires <time dateTime={new Date(row.expiresAt).toISOString()}>{new Date(row.expiresAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</time></small></span>
@@ -30,6 +31,12 @@ export function PlannerTrash() {
           }}>Delete permanently</button>
         </li>
       })}
-    </ul>}
-  </section>
+    </ul>
+  )
+  return <>
+    <p className="hint">Recently deleted items can be restored for 30 days. Linked records must still be available.</p>
+    <section aria-label="Recently deleted tasks and groceries"><h3>Tasks and groceries</h3>{render(basic)}</section>
+    <section aria-label="Recently deleted projects and Notebook records"><h3>Projects and Notebook</h3>{render(linked)}</section>
+    <section aria-label="Recently deleted calendar, reminders and boards"><h3>Calendar, reminders and boards</h3>{render(other)}</section>
+  </>
 }

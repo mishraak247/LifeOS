@@ -1,3 +1,4 @@
+import { moveToTrash } from '../db/trash'
 import { DailyWork } from './goals/DailyWork'
 import { useSearchParams } from 'react-router'
 import { useState } from 'react'
@@ -44,15 +45,11 @@ function ProjectForm({ initial, close }: { initial: Project; close: () => void }
   async function save() {
     if (
       await write((d) => {
-        d.projects = d.projects.filter((item) => item.id !== p.id)
-        if (confirm) {
-          for (const n of d.notes) if (n.project === p.id) delete n.project
-          for (const t of d.tasks)
-            if (t.projectId === p.id) {
-              delete t.projectId
-              delete t.column
-            }
-        } else d.projects.push(p)
+        if (confirm) moveToTrash(d, { kind: 'project', id: p.id }, crypto.randomUUID())
+        else {
+          d.projects = d.projects.filter(item => item.id !== p.id)
+          d.projects.push(p)
+        }
       })
     )
       dismiss()
@@ -62,8 +59,7 @@ function ProjectForm({ initial, close }: { initial: Project; close: () => void }
       {confirm ? (
         <>
           <p>
-            Unlink all tasks and permanently remove this project and its notes? Task history will stay in
-            LifeOS.
+            Move this project to Trash for 30 days? Its tasks and notes stay in LifeOS and are temporarily unlinked.
           </p>
           <div className="actions">
             <button className="button" onClick={() => ask(false)}>
@@ -82,6 +78,7 @@ function ProjectForm({ initial, close }: { initial: Project; close: () => void }
             void save()
           }}
         >
+          {exists && <div className="wide"><button type="button" className="button danger" onClick={() => ask(true)}>Delete</button></div>}
           <label className="wide">
             Project name
             <input required maxLength={160} {...field('title')} />
@@ -172,11 +169,6 @@ function ProjectForm({ initial, close }: { initial: Project; close: () => void }
             </div>
           </details>
           <div className="actions wide">
-            {exists && (
-              <button type="button" className="danger text-button" onClick={() => ask(true)}>
-                Delete
-              </button>
-            )}
             <button className="button dark">Save project</button>
           </div>
         </form>

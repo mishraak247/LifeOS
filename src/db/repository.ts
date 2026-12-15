@@ -1,9 +1,8 @@
-import { unexpiredTrash } from './trash-lifecycle'
 import { migratePhotos } from './assets'
 import { checked } from './schema'
 import Dexie, { type Table } from 'dexie'
 import { maxNotebookDrafts, maxNotebookDraftBytes, maxNotebookDraftTotal, notebookDraftBytes, validNotebookDraftKey, type NotebookDraft, type NotebookDraftEpoch } from './notebook-drafts'
-import { blank, defaults, maxBytes, newTask, validate, type Planner } from './schema'
+import { blank, defaults, maxBytes, newTask, unexpiredPlanner, validate, type Planner } from './schema'
 
 // Only touch changed keys. Replacing a backup and editing one checkbox use the same transaction path.
 async function reconcile<T, K>(table: Table<T, K>, before: T[], after: T[], key: (row: T) => K) {
@@ -145,7 +144,7 @@ export class PlannerDB extends Dexie {
     const { revision, data } = await this.transaction('r', this.tables, async () => {
       const config = await this.table('settings').get('local')
       const data = checked({
-        trash: unexpiredTrash(await this.table<Planner['trash'][number]>('trash').toArray()),
+        trash: await this.table<Planner['trash'][number]>('trash').toArray(),
         focusRuns: await this.table('focusRuns').toArray(),
         reminders: await this.table('reminders').toArray(),
         principles: await this.table('principles').toArray(),
@@ -179,7 +178,8 @@ export class PlannerDB extends Dexie {
     })
     this.revision = revision
     this.snapshot = data
-    return immutable ? data : structuredClone(data)
+    const visible = checked(unexpiredPlanner(data))
+    return immutable ? visible : structuredClone(visible)
   }
   async initialize() {
     // Avoid creating a database on a read-only sample visit where enumeration is supported.
@@ -192,8 +192,7 @@ export class PlannerDB extends Dexie {
   }
   async save(input: Planner, options?: { clearNotebookRecovery?: boolean }) {
     const now = Date.now()
-    const active = unexpiredTrash(input.trash, now)
-    const data = checked(active === input.trash ? input : { ...input, trash: active })
+    const data = checked(unexpiredPlanner(input, now))
     // A saved planner must always fit the restore size limit.
     if (backupBytes(data) > maxBytes)
       throw Error('This change exceeds the 100 MiB backup limit. Remove photos or shorten the record.')

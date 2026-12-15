@@ -132,3 +132,31 @@ it('rejects invalid folder ancestry and missing image IDs', () => {
   expect(() => validate(s)).toThrow()
   expect(() => validate({ ...blank(), products: [{ ...product, photo: key }] })).toThrow()
 })
+it('validates multiple dishes under the same normalized slot and copies them as a group', () => {
+  const s = blank()
+  const soup = { ...makeMeal(date, ' Lunch '), title: 'Soup' }
+  const bread = { ...makeMeal(date, 'lunch'), title: 'Bread' }
+  const older = { ...makeMeal('2026-12-21', 'Lunch'), title: 'Older dish' }
+  const snack = { ...makeMeal('2026-12-21', 'Snack'), title: 'Mango' }
+  s.meals.push(soup, bread, older, snack)
+  expect(() => validate(s)).not.toThrow()
+  copyDays(s, [date], 7, false)
+  expect(s.meals.map((m) => m.id)).toEqual([soup.id, bread.id, older.id, snack.id])
+  copyDays(s, [date], 7, true)
+  const copied = s.meals.filter((m) => m.date === '2026-12-21' && m.id !== snack.id)
+  expect(copied.map((m) => m.title)).toEqual(['Soup', 'Bread'])
+  expect(new Set(s.meals.map((m) => m.id)).size).toBe(5)
+  expect(s.meals.find((m) => m.id === older.id)).toBeUndefined()
+  expect(() => validate(s)).not.toThrow()
+})
+it('snapshots overlapping copy dates before replacing destination groups', () => {
+  const s = blank()
+  s.meals.push(
+    { ...makeMeal(date, 'Dinner'), title: 'Tacos' },
+    { ...makeMeal('2026-12-15', 'Dinner'), title: 'Rice' },
+    { ...makeMeal('2026-12-15', 'Dinner'), title: 'Beans' },
+  )
+  copyDays(s, [date, '2026-12-15'], 1, true)
+  expect(s.meals.filter((m) => m.date === '2026-12-16').map((m) => m.title)).toEqual(['Rice', 'Beans'])
+  expect(s.meals.filter((m) => m.date === '2026-12-15').map((m) => m.title)).toEqual(['Tacos'])
+})

@@ -1,3 +1,4 @@
+import { notebookTrashNoteIds } from '../../db/trash-notebook'
 import { validate, type Planner } from '../../db/schema'
 import { inspect, references } from '../../db/living'
 
@@ -45,6 +46,8 @@ async function identicalBlob(a: Blob, b: Blob) {
 export async function planMerge(base: Planner, incoming: Planner, selected: readonly number[]) {
   const next: Planner = { ...base }
   let added = 0, skipped = 0, images = 0
+  const managed = new Set(incoming.trash.flatMap(({payload:p}) =>
+    p.kind === 'notebook-note' || p.kind === 'notebook-folder' ? notebookTrashNoteIds(p) : []))
   for (const index of selected) {
     const section = sections[index]
     if (!section) throw Error('Unknown import section.')
@@ -52,6 +55,7 @@ export async function planMerge(base: Planner, incoming: Planner, selected: read
       const rows: (Planner[Table][number])[] = [...base[key]]
       const map = new Map(rows.map((r) => [identity(key, r), r]))
       for (const row of incoming[key]) {
+        if (key === 'notes' && managed.has(identity(key, row))) { skipped++; continue }
         const id = identity(key, row), existing = map.get(id)
         if (existing) {
           if (canonicalRecord(existing) !== canonicalRecord(row)) throw Error(`Conflict in ${key}: ${id}. No records changed. Deselect that section or use full replacement after a backup.`)

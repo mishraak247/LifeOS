@@ -1,3 +1,4 @@
+import { moveToTrash } from '../../db/trash'
 import { useRef, useState, useEffect, type PointerEvent as ReactPointerEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { usePlanner } from '../../app/planner'
@@ -78,7 +79,7 @@ export function VisionBoard() {
   }
   function selectBoard(id:string){setBatch([]);setSelected('');setPast([]);setFuture([]);setParams({board:id})}
   async function create(copy=false){const next=copy&&board?duplicateBoard(board):newBoard('Vision board '+(state.visionBoards.length+1));if(await run(()=>write(s=>{s.visionBoards.push(next)})))selectBoard(next.id)}
-  async function removeBoard(){if(!board||!window.confirm('Permanently delete this vision board? Export a backup first.'))return;const next=state.visionBoards.find(b=>b.id!==board.id);if(await run(()=>write(s=>{s.visionBoards=s.visionBoards.filter(b=>b.id!==board.id)})))selectBoard(next?.id??'')}
+  async function removeBoard(){if(!board||!window.confirm('Move this board and its layers to Trash for 30 days?'))return;const next=state.visionBoards.find(b=>b.id!==board.id);if(await run(()=>write(s=>moveToTrash(s,{kind:'vision-board',id:board.id},crypto.randomUUID()))))selectBoard(next?.id??'')}
   async function add(kind:Kind,asset?:Asset){if(!board)return;const next=newLayer(kind,board.layers.length,asset?.id);if(await replace({...board,layers:[...board.layers,next]},asset?[asset]:[]))setSelected(next.id)}
   async function image(file:File){if(!board||locked.current)return; // Hold the lock during decoding so concurrent edits cannot invalidate the target.
     locked.current=true;setBusy(true);setError('');let asset:Asset

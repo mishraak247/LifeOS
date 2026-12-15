@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased: scheduling and boards in Trash; Focus workspace
+
+- Added reversible deletion for reminders, complete events and complete Vision Boards. Single Calendar occurrence exclusions still cannot be restored from Trash.
+- Added a ring Focus workspace, linked daily tasks, and a session timeline sharing the existing timer and separate flip clock.
+
+## Unreleased: linked Trash and multi-dish meals
+
+- Added 30-day project, Notebook note, and Notebook folder Trash with conflict checks and reference-aware image retention.
+- A meal slot can hold multiple dishes, each editable, movable and removable. Copying a slot keeps all its dishes.
+
 ## Unreleased: task and grocery Trash
 
 - Tasks (including saved completion history), grocery lists and grocery items stay recoverable for 30 days. Restore honors linked records and cannot overwrite newer records. Full JSON v10/ZIP carries unexpired typed Trash; older backups remain readable.

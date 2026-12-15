@@ -1,10 +1,10 @@
 import { retentionMs, unexpiredTrash } from './trash-lifecycle'
-import { productivity, emptyProductivity } from './productivity'
+import { productivity, emptyProductivity, reminderSchema } from './productivity'
 import { health, emptyHealth } from './health'
 import { goals } from './goals'
 import { vision, checkVision } from './vision'
 import { money, checkMoney } from './money'
-import { checkLiving, emptyLiving, living } from './living'
+import { checkLiving, emptyLiving, living, references } from './living'
 import { encode, migratePhotos, unpack } from './assets'
 import { freeze } from 'immer'
 import { z } from 'zod'
@@ -215,11 +215,23 @@ const product = legacyProduct.extend({
   photo: z.union([z.uuid(), z.literal('')]),
 })
 export type Product = z.infer<typeof product>
+const notebookFolderPayload = z.strictObject({
+  kind: z.literal('notebook-folder'), rootId: z.uuid(), folders: living.folders.min(1),
+  notes: z.array(z.strictObject({ noteId: z.uuid(), folderId: z.uuid() })).max(20000),
+})
 const trashPayload = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('task'), task: taskSchema, logs: z.array(completion).max(200000),
     noteIds: z.array(z.uuid()).max(20000).refine(unique), from: date.optional() }),
   z.strictObject({ kind: z.literal('grocery-list'), list: living.lists.element, items: living.items.max(50000) }),
   z.strictObject({ kind: z.literal('grocery-item'), item: living.items.element }),
+  z.strictObject({ kind: z.literal('project'), project,
+    taskLinks: z.array(z.strictObject({ id: z.uuid(), column: label.optional() })).max(20000).refine(rows => unique(rows.map(row => row.id))),
+    noteIds: z.array(z.uuid()).max(20000).refine(unique) }),
+  z.strictObject({ kind: z.literal('notebook-note'), noteId: z.uuid(), title: z.string().max(160) }),
+  notebookFolderPayload,
+  z.strictObject({kind:z.literal('reminder'), reminder:reminderSchema}),
+  z.strictObject({kind:z.literal('event'), event:eventSchema}),
+  z.strictObject({kind:z.literal('vision-board'), board:vision.visionBoards.element}),
 ])
 const trashRecord = z.strictObject({
   id: z.uuid(), deletedAt: z.int().nonnegative(), expiresAt: z.int().nonnegative(), payload: trashPayload,
@@ -288,6 +300,23 @@ export function validate(input: unknown): Planner {
 }
 function relations(state: Planner) {
   checkLiving(state)
+  for (const {payload:p} of state.trash)
+    if (p.kind === 'vision-board' && !unique(p.board.layers.map(l=>l.id))) throw Error('Duplicate layer in Vision Trash.')
+  const managed = new Set<string>(), notes = new Map(state.notes.map(n => [n.id,n]))
+  for (const {payload} of state.trash) {
+    if (payload.kind !== 'notebook-note' && payload.kind !== 'notebook-folder') continue
+    const ids = payload.kind === 'notebook-note' ? [payload.noteId] : payload.notes.map(n => n.noteId)
+    if (payload.kind === 'notebook-folder' && (!unique(payload.folders.map(f => f.id)) ||
+      !payload.folders.some(f => f.id === payload.rootId) ||
+      payload.notes.some(n => !payload.folders.some(f => f.id === n.folderId))))
+      throw Error('Invalid Notebook folder recovery record.')
+    for (const id of ids) {
+      const n = notes.get(id)
+      if (!n?.trash || managed.has(id) || (payload.kind === 'notebook-folder' && n.folder))
+        throw Error('Missing or overlapping note in Notebook Trash.')
+      managed.add(id)
+    }
+  }
   checkMoney(state)
   checkVision(state)
   const products = new Set(state.products.map((p) => p.id))
@@ -362,18 +391,31 @@ export function checked(s: Planner, previous?: Planner) {
   trusted.add(next)
   return next
 }
+export function unexpiredPlanner(s: Planner, now = Date.now()): Planner {
+  const trash = unexpiredTrash(s.trash, now)
+  if (trash === s.trash) return s
+  const deleted = new Set<string>()
+  for (const { payload, expiresAt } of s.trash) if (expiresAt <= now) {
+    if (payload.kind === 'notebook-note') deleted.add(payload.noteId)
+    if (payload.kind === 'notebook-folder') for (const link of payload.notes) deleted.add(link.noteId)
+  }
+  if (!deleted.size && !s.trash.some(row=>row.expiresAt<=now && row.payload.kind==='vision-board')) return { ...s, trash }
+  const result = { ...s, trash, notes: s.notes.filter(n => !n.trash || !deleted.has(n.id)) }
+  const needed = references(result)
+  return { ...result, assets: result.assets.filter(asset => needed.has(asset.id)) }
+}
 export async function exportPlanner(s: Planner) {
-  const state = validate(s)
+  const state = unexpiredPlanner(validate(s))
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 10, planner: { ...state, trash: unexpiredTrash(state.trash), assets } })
+  const text = JSON.stringify({ version: 12, planner: { ...state, assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
-  if (state.assets.length) throw Error('Use exportPlanner for media.')
-  const validated = validate(state)
-  const data = JSON.stringify({ version: 10, planner: { ...validated, trash: unexpiredTrash(validated.trash) } })
+  const validated = unexpiredPlanner(validate(state))
+  if (validated.assets.length) throw Error('Use exportPlanner for media.')
+  const data = JSON.stringify({ version: 12, planner: validated })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -381,7 +423,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12)]),
       planner: z.unknown(),
     })
     .parse(
@@ -436,5 +478,9 @@ export function parseBackup(text: string) {
     ...planner,
     assets: planner.assets.map((a) => unpack(a.id, a.data)),
   })
-  return { ...data, trash: unexpiredTrash(data.trash) }
+  if (root.version < 11 && data.trash.some(({payload:p}) => p.kind === 'project' || p.kind === 'notebook-note' || p.kind === 'notebook-folder'))
+    throw Error('Project and Notebook Trash require backup version 11.')
+  if (root.version < 12 && data.trash.some(({payload:p}) => p.kind === 'reminder' || p.kind === 'event' || p.kind === 'vision-board'))
+    throw Error('Reminder, event and Vision Board Trash require backup version 12.')
+  return unexpiredPlanner(data)
 }

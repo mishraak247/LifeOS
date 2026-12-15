@@ -5,11 +5,9 @@ import { Dialog } from '../../components/Dialog'
 import { usePlanner } from '../../app/planner'
 import type { Meal } from '../../db/living'
 import { dayKey, formatDate, offsetDay, weekOf } from '../../lib/date'
-import { copyDays, makeMeal, normalize } from './domain'
+import { copyDays, makeMeal, mealSlotKey, normalize } from './domain'
 import { shift } from '../modules'
 const defaults = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
-const same = (a: Meal, b: Meal) =>
-  a.date === b.date && normalize(a.slot) === normalize(b.slot) && a.id !== b.id
 export function Meals({ selected, embedded = false }: { selected: Date; embedded?: boolean }) {
   const { state, write, error, setError } = usePlanner()
   const [day, go] = useState(selected),
@@ -25,15 +23,21 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
     edit(undefined)
     setError('')
   }
+  function upsert(m: Meal) {
+    return write((s) => {
+      const at = s.meals.findIndex((x) => x.id === m.id)
+      if (at < 0) s.meals.push(m)
+      else s.meals[at] = m
+    })
+  }
   async function save(m: Meal) {
-    if (state.meals.some((x) => same(x, m)) && !confirm('Replace the meal already in this slot?')) return
-    if (
-      await write((s) => {
-        s.meals = s.meals.filter((x) => x.id !== m.id && !same(x, m))
-        s.meals.push(m)
-      })
-    )
-      close()
+    if (await upsert(m)) close()
+  }
+  function drop(id: string, date: string, slot?: string) {
+    const m = week.find((x) => x.id === id)
+    if (m && (m.date !== date || (slot !== undefined && normalize(m.slot) !== normalize(slot)))) {
+      void upsert({ ...m, date, slot: slot ?? m.slot })
+    }
   }
   function duplicate(source: string[], delta: number, stay = false) {
     const rows = state.meals.filter((m) => source.includes(m.date))
@@ -41,8 +45,9 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
       setError('There are no meals to copy for those days.')
       return
     }
+    const occupied = new Set(state.meals.map((m) => mealSlotKey(m.date, m.slot)))
     if (
-      rows.some((m) => state.meals.some((x) => same(x, { ...m, date: shift(m.date, delta) }))) &&
+      rows.some((m) => occupied.has(mealSlotKey(shift(m.date, delta), m.slot))) &&
       !confirm('Replace meals in occupied destination slots? Cancel leaves this plan unchanged.')
     )
       return
@@ -148,6 +153,11 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         {days.map((d) => {
           const date = dayKey(d),
             rows = week.filter((m) => m.date === date)
+          const groupedSlots = new Map<string, string>()
+          for (const slot of [...defaults, ...rows.map((m) => m.slot)]) {
+            const key = normalize(slot)
+            if (!groupedSlots.has(key)) groupedSlots.set(key, slot)
+          }
           return (
             <article
               className="meal-day"
@@ -156,8 +166,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault()
-                const m = week.find((m) => m.id === e.dataTransfer.getData('application/x-meal'))
-                if (m) void save({ ...m, date })
+                drop(e.dataTransfer.getData('application/x-meal'), date)
               }}
             >
               <label className="choice">
@@ -171,23 +180,42 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
                 />
                 {formatDate(d, { weekday: 'short', day: 'numeric' })}
               </label>
-              {Array.from(new Set([...defaults, ...rows.map((r) => r.slot)])).map((slot) => {
-                const m = rows.find((m) => m.slot === slot)
+              {[...groupedSlots.values()].map((slot) => {
+                const dishes = rows.filter((m) => normalize(m.slot) === normalize(slot))
                 return (
-                  <button
-                    className={'slot ' + (m ? 'filled' : '')}
-                    key={slot}
-                    draggable={!!m}
-                    onDragStart={(e) => {
-                      if (m) e.dataTransfer.setData('application/x-meal', m.id)
+                  <div
+                    className="meal-slot-stack"
+                    key={normalize(slot)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault()
+                      e.stopPropagation()
+                      drop(e.dataTransfer.getData('application/x-meal'), date, slot)
                     }}
-                    onClick={() => edit(m ?? makeMeal(date, slot))}
                   >
-                    <small>{slot}</small>
-                    {m?.title ?? 'Tap to plan'}
-                    {m?.servings && <small>Serves {m.servings}</small>}
-                    {m?.notes && <small>{m.notes}</small>}
-                  </button>
+                    {dishes.map((m) => (
+                      <button
+                        className="slot filled"
+                        key={m.id}
+                        draggable
+                        onDragStart={(e) => e.dataTransfer.setData('application/x-meal', m.id)}
+                        onClick={() => edit(m)}
+                      >
+                        <small>{slot}</small>
+                        {m.title}
+                        {m.servings && <small>Serves {m.servings}</small>}
+                        {m.notes && <small>{m.notes}</small>}
+                      </button>
+                    ))}
+                    <button
+                      className="slot"
+                      onClick={() => edit(makeMeal(date, slot))}
+                    >
+                      <small>{slot}</small>
+                      <span>{dishes.length ? '+ Dish' : 'Tap to plan'}</span>
+                      <span className="sr-only">{' on ' + date}</span>
+                    </button>
+                  </div>
                 )
               })}
               <button className="text-button" onClick={() => edit(makeMeal(date, ''))}>

@@ -24,6 +24,9 @@
   flex-basis: 100%;
 }
 .board {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   align-items: stretch;
   overflow-x: auto;
@@ -487,4 +490,12 @@ dialog .groups {
 .ProseMirror img {
   max-height: 420px;
   object-fit: contain;
+}
+
+.meal-slot-stack {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }

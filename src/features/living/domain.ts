@@ -95,15 +95,20 @@ export function unlinkIngredients(s: Planner, removed: string[]) {
   for (const i of s.items)
     if (i.sources.some((k) => ids.has(k))) i.sources = i.sources.filter((k) => !ids.has(k))
 }
+export const mealSlotKey = (date: string, slot: string) => JSON.stringify([date, normalize(slot)])
 export function copyDays(s: Planner, days: string[], offset: number, replace: boolean) {
-  const source = s.meals.filter((m) => days.includes(m.date))
-  for (const m of source) {
-    const date = shift(m.date, offset),
-      same = (other: Meal) => other.date === date && normalize(other.slot) === normalize(m.slot)
-    if (s.meals.some(same)) {
-      if (!replace) continue
-      s.meals = s.meals.filter((x) => !same(x))
-    }
-    s.meals.push({ ...m, id: id(), date })
+  if (!offset) return
+  const dates = new Set(days)
+  const occupied = new Set(s.meals.map((m) => mealSlotKey(m.date, m.slot)))
+  const source = s.meals.filter((m) => dates.has(m.date))
+  const copies = source.flatMap((m) => {
+    const date = shift(m.date, offset)
+    if (!replace && occupied.has(mealSlotKey(date, m.slot))) return []
+    return [{ ...m, id: id(), date }]
+  })
+  if (replace) {
+    const destinations = new Set(copies.map((m) => mealSlotKey(m.date, m.slot)))
+    s.meals = s.meals.filter((m) => !destinations.has(mealSlotKey(m.date, m.slot)))
   }
+  s.meals.push(...copies)
 }

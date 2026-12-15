@@ -1,8 +1,9 @@
+import { deleteNoteDraft } from '../features/living/draft'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { ZodError } from 'zod'
 import { produce } from 'immer'
 import { references } from '../db/living'
-import { blank, checked, type Planner } from '../db/schema'
+import { blank, checked, unexpiredPlanner, type Planner } from '../db/schema'
 import type { PlannerDB } from '../db/repository'
 import type { Row } from '../features/tasks/domain'
 
@@ -47,9 +48,9 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
     setError('')
     try {
       const previous = current.current
-      const draft = produce(previous, (d) => {
+      const draft = unexpiredPlanner(produce(previous, (d) => {
         update(d)
-      })
+      }))
       const refs = references(draft)
       const next = checked(
         draft.assets.every((a) => refs.has(a.id))
@@ -64,7 +65,13 @@ export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
       const pending = queue.current.then(async () => {
         if (generation !== version.current) return
         try {
-          committed.current = await db.save(next, options)
+          const before = committed.current
+          const saved = await db.save(next, options)
+          if (before.notes !== saved.notes) {
+            const ids = new Set(saved.notes.map(n => n.id))
+            for (const n of before.notes) if (!ids.has(n.id)) deleteNoteDraft(n.id)
+          }
+          committed.current = saved
         } catch (e) {
           version.current++
           current.current = committed.current

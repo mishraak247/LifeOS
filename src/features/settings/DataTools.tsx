@@ -5,7 +5,7 @@ import { Download, Upload } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
 import { Dialog } from '../../components/Dialog'
 import { checkPhotos } from '../../db/assets'
-import { blank, exportPlanner, maxBytes, parseBackup, type Planner } from '../../db/schema'
+import { blank, exportPlanner, maxBytes, parseBackup, unexpiredPlanner, type Planner } from '../../db/schema'
 import { dayKey } from '../../lib/date'
 import { csvTable, notebookMarkdown, tables } from './exports'
 import { portableZip, readPortableZip } from './zip'
@@ -35,7 +35,8 @@ export function DataTools() {
   async function zip() {
     setExporting(true)
     try {
-      download(await portableZip(await exportPlanner(state), state.assets, notebookMarkdown(state)), 'LifeOS-' + dayKey(new Date()) + '.zip')
+      const visible = unexpiredPlanner(state)
+      download(await portableZip(await exportPlanner(visible), visible.assets, notebookMarkdown(visible)), 'LifeOS-' + dayKey(new Date()) + '.zip')
       setMessage('ZIP download requested. Check your downloads and keep the file privately.')
     } catch { setError('Could not export ZIP. Check storage and browser support.') }
     finally { setExporting(false) }
@@ -123,7 +124,7 @@ export function DataTools() {
         {(state.assets.reduce((n, a) => n + a.blob.size, 0) / 1048576).toFixed(2)} MiB stored locally
       </small>
       <p className="hint">
-        Full backups include saved records, local images and unexpired task and grocery Trash. They do not include temporary Notebook recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
+        Full backups include saved records, local images and unexpired Trash, including notes and their images. They do not include temporary Notebook recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
         browser data.
       </p>
       <div className="data-actions">

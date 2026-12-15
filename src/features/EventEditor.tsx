@@ -1,3 +1,4 @@
+import { moveToTrash } from '../db/trash'
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
 import { usePlanner } from '../app/planner'
@@ -54,8 +55,11 @@ export function EventEditor({ date, item, close }: { date: string; item?: Appoin
         const index = d.events.findIndex((e) => e.id === event.id)
         if (mode === 'move') moveEvent(d, event.id, date, target)
         else if (mode === 'delete') {
-          if (single) d.events[index]!.excluded.push(date)
-          else d.events.splice(index, 1)
+          if (single) {
+            const row=d.events[index]
+            if (!row || row.excluded.includes(date)) throw Error('This occurrence is no longer available.')
+            row.excluded.push(date)
+          } else moveToTrash(d,{kind:'event',id:event.id},crypto.randomUUID())
         } else {
           const updated = { ...event, until: event.repeat === 'none' ? '' : event.until }
           if (
@@ -86,7 +90,7 @@ export function EventEditor({ date, item, close }: { date: string; item?: Appoin
     >
       {mode === 'delete' ? (
         <>
-          <p>Delete “{event.title}”?</p>
+          <p>Move “{event.title}” to Trash for 30 days?{series && " Removing only this occurrence cannot be undone from Trash."}</p>
           <div className="actions">
             <button className="button" onClick={() => choose('edit')}>
               Cancel

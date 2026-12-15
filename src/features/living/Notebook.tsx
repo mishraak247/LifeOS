@@ -1,3 +1,5 @@
+import { moveToTrash, permanentlyRemove, restoreTrash } from '../../db/trash'
+import { unexpiredTrash } from '../../db/trash-lifecycle'
 import { deleteNoteDraft } from './draft'
 import { DrawingPad } from '../productivity/DrawingPad'
 import { dayKey, parseDay } from '../../lib/date'
@@ -21,6 +23,10 @@ export function Notebook() {
   const date = params.get('date')
   const selectedDay = date && parseDay(date) ? date : dayKey(new Date())
   const trash = mode === 'Trash'
+  const owned = new Map(state.trash.flatMap(row => row.payload.kind === 'notebook-note' ? [[row.payload.noteId,row] as const] : []))
+  const visibleNoteTrash = new Set(unexpiredTrash(state.trash).flatMap(row => row.payload.kind === 'notebook-note' ? [row.payload.noteId] : []))
+  const folderOwned = new Set(state.trash.flatMap(row => row.payload.kind === 'notebook-folder' ? row.payload.notes.map(n => n.noteId) : []))
+  const showTrashNote = (n: Note) => !trash || (!folderOwned.has(n.id) && (!owned.has(n.id) || visibleNoteTrash.has(n.id)))
   function path(key: string): string {
     const f = state.folders.find((x) => x.id === key)
     return f ? (f.parent ? path(f.parent) + ' / ' : '') + f.title : ''
@@ -31,7 +37,7 @@ export function Notebook() {
   const rows = state.notes
     .filter(
       (n) =>
-        n.trash === trash &&
+        n.trash === trash && showTrashNote(n) &&
         (!folder || n.folder === folder) &&
         (mode !== 'Favorites' || n.favorite) &&
         (mode !== 'Pinned' || n.pinned) &&
@@ -42,7 +48,7 @@ export function Notebook() {
       (a, b) =>
         (mode === 'Recent' ? 0 : Number(b.pinned) - Number(a.pinned)) || b.updated.localeCompare(a.updated),
     )
-  const note = state.notes.find((n) => n.id === id && n.trash === trash && (mode !== 'Day notes' || n.day === selectedDay)) ?? rows[0]
+  const note = state.notes.find((n) => n.id === id && n.trash === trash && showTrashNote(n) && (mode !== 'Day notes' || n.day === selectedDay)) ?? rows[0]
   function reset() {
     open('')
     show(50)
@@ -176,12 +182,8 @@ export function Notebook() {
                 className="text-button danger"
                 onClick={async () => {
                   if (
-                    confirm('Remove folder? Notes and child folders will move to the top level.') &&
-                    (await write((s) => {
-                      s.folders = s.folders.filter((f) => f.id !== folder)
-                      for (const n of s.notes) if (n.folder === folder) delete n.folder
-                      for (const f of s.folders) if (f.parent === folder) delete f.parent
-                    }))
+                    confirm('Move this folder, its subfolders and notes to Trash for 30 days? Restore the whole folder from Settings.') &&
+                    await write(s => moveToTrash(s, { kind: 'notebook-folder', id: folder }, crypto.randomUUID()))
                   ) {
                     pick('')
                     reset()
@@ -234,7 +236,9 @@ export function Notebook() {
             <button
               className="button"
               onClick={() => {
-                void change({ trash: false })?.then(ok => {
+                const entry = owned.get(note.id)
+                const operation = entry ? write(s => restoreTrash(s, entry.id)) : change({ trash: false })
+                void operation?.then(ok => {
                   if (!ok) return
                   filter('All notes')
                   open(note.id)
@@ -248,7 +252,9 @@ export function Notebook() {
               onClick={() => {
                 if (confirm('Permanently delete this note and its unshared images?'))
                   void write((s) => {
-                    s.notes = s.notes.filter((n) => n.id !== note.id)
+                    const entry = owned.get(note.id)
+                    if (entry) permanentlyRemove(s, entry.id)
+                    else s.notes = s.notes.filter(n => n.id !== note.id || !n.trash)
                   }).then(ok=>{if(ok)deleteNoteDraft(note.id)})
               }}
             >
@@ -295,8 +301,9 @@ export function Notebook() {
                 aria-label="Trash note"
                 className="icon-button"
                 onClick={() => {
-                  if (confirm('Move note to Trash?')) {
-                    void change({ trash: true })?.then(ok => { if (ok) reset() })
+                  if (confirm('Move note to Trash for 30 days?')) {
+                    void write(s => moveToTrash(s, {kind:'notebook-note', id:note.id}, crypto.randomUUID()))
+                      .then(ok => { if (ok) reset() })
                   }
                 }}
               >
