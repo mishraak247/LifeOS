@@ -55,10 +55,10 @@
     --muted: #51443a;
     --border: #cbbeb2;
     --wash: #eee6dd;
-    background: radial-gradient(ellipse at 77% 2%, #eee5dd, transparent 55%),
-      linear-gradient(155deg, #e2d9d2, #c8bdb4 78%, #c2b6ad) fixed;
+    background: radial-gradient(ellipse at 77% 2%, #eee5dd, transparent 55%) no-repeat fixed,
+      linear-gradient(155deg, #e2d9d2, #c8bdb4 78%, #c2b6ad) no-repeat fixed var(--canvas);
   }
-  :root:not([data-dark='true']) :is(.settings .panel, .settings-nav, .health-card, .money-hero, .money-panel, .vision-boardbar, .vision-toolbar) {
+  :root:not([data-dark='true']) :is(.settings .panel, .settings-nav, .health-card, .vision-boardbar, .vision-toolbar) {
     background: var(--stone-panel);
     border-color: #fffaf4;
   }
@@ -101,3 +101,57 @@
 }
 .settings-nav button { display: flex; align-items: center; gap: 9px; }
 .settings-nav button svg { width: 17px; height: 17px; color: var(--pine); }
+
+:root {
+  min-height: 100vh;
+  scrollbar-color: color-mix(in srgb, var(--muted) 66%, var(--canvas)) var(--canvas);
+}
+.header-inner :is(.subnav, .groups) a:focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--pine);
+}
+.header-inner .groups a.chosen:focus-visible { outline-color: var(--surface); }
+.header-inner .subnav a:focus-visible { border-radius: 10px; }
+.money-page :is(.money-hero, .money-panel) {
+  background: var(--surface);
+  box-shadow: 0 3px 12px #271b1009;
+}
+.surface.empty, .workspace .empty {
+  gap: 10px;
+  min-height: 142px;
+  padding-block: 22px;
+}
+.surface.empty img, .workspace .empty img { width: auto; height: 72px; }
+.switches button { min-height: 44px; }
+.button:enabled:active, .icon-button:enabled:active { box-shadow: inset 0 0 0 2px currentColor; }
+@media (hover: hover) {
+  .header-inner .subnav a:not([aria-current]):hover { border-bottom-color: var(--muted); }
+}
+
+.welcome, .site-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: .9rem;
+}
+.welcome { margin-bottom: 16px; padding: 6px 18px; }
+.welcome span { flex: 1 1 260px; }
+.welcome button { color: var(--muted); min-height: 44px; }
+.site-footer { justify-content: space-between; border-top: 1px solid var(--border); padding: 10px 0 24px; color: var(--muted); }
+.welcome a, .site-footer a, .guide h3 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 650;
+}
+.guide { display: grid; gap: var(--gap); line-height: 1.55; }
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px),1fr)); gap: 14px; }
+.guide h2 { font-size: 1.3rem; }
+.guide h3 { margin: 0; font-size: 1.04rem; }
+.guide p { margin-block: 10px; max-width: 75ch; }
+.guide p + h2 { margin-top: 24px; }
+.guide summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.guide details { border-top: 1px solid var(--border); }
+.guide a:not(.button), .site-footer a, .welcome a { color: var(--pine); text-decoration: underline; text-underline-offset: 3px; }

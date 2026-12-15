@@ -108,13 +108,15 @@ export function DataTools() {
     setError('')
   }
   async function replace() {
-    if (!pending || !ack) return
+    if (!pending || !ack || busy) return
+    setBusy(true)
 
     if (await write((d) => Object.assign(d, reset ? blank() : pending), false, { clearNotebookRecovery: true })) {
       clearNoteDrafts()
       setMessage(reset ? 'Local data reset.' : 'Backup restored.')
       close()
     }
+    setBusy(false)
   }
   return (
     <section className="data-settings-block" aria-label="Local data">
@@ -139,7 +141,7 @@ export function DataTools() {
             <button className="button" onClick={() => download(new Blob([notebookMarkdown(state)], { type: 'text/markdown;charset=utf-8' }), 'LifeOS-notebook.md')}>Notebook as Markdown</button>
             <button className="button" disabled={exporting} onClick={() => void zip()}>{exporting ? 'Preparing ZIP…' : 'Export complete ZIP'}</button>
           </div>
-          <p className="hint">ZIP includes the complete JSON backup, images, Markdown and a checksum manifest. Markdown is for reading; some formatting is simplified.</p>
+          <p className="hint">ZIP includes the complete JSON backup, images, Markdown and a checksum manifest. Standalone Markdown uses relative image links. Extract the ZIP to keep the images alongside it. Formatting is simplified.</p>
         </section>
         <section className="surface panel">
           <h2>Import a LifeOS backup</h2>
@@ -170,7 +172,7 @@ export function DataTools() {
             <li><strong>Choose what to move</strong><small>Review sections, duplicates and conflicts.</small></li>
             <li><strong>Confirm the import</strong><small>See what was added or unchanged.</small></li>
           </ol>
-          <button className="text-button danger" onClick={() => setPending('reset')}>Reset local data</button>
+          <button className="text-button danger" disabled={busy} onClick={() => setPending('reset')}>Reset local data</button>
         </section>
       </div>
       <p role="status">{message}</p>
@@ -194,11 +196,11 @@ export function DataTools() {
         </Dialog>
       )}
       {pending && (
-        <Dialog title={reset ? 'Reset local data?' : 'Replace local data?'} onDismiss={close}>
+        <Dialog title={reset ? 'Reset local data?' : 'Replace local data?'} onDismiss={() => { if (!busy) close() }}>
           <p>
             {reset
-              ? 'This permanently removes all tasks, history and preferences from this browser. Export a backup first if you need a copy.'
-              : 'Replace every saved task, setting and completion record with ' +
+              ? 'This permanently removes all planner records, images, Trash, unsaved recovery drafts and preferences from this browser. Export a backup first if you need a copy.'
+              : 'Replace all planner records, images, preferences and Trash and clear recovery drafts? The backup includes ' +
                 pending.tasks.length +
                 ' task definitions and ' +
                 pending.logs.length +
@@ -236,10 +238,10 @@ export function DataTools() {
             backup or knowingly choose to continue without one.
           </label>
           <div className="actions">
-            <button className="button" onClick={close}>
+            <button className="button" disabled={busy} onClick={close}>
               Cancel
             </button>
-            <button className="button dark" disabled={!ack} onClick={() => void replace()}>
+            <button className="button dark" disabled={!ack || busy} onClick={() => void replace()}>
               {reset ? 'Confirm reset' : 'Replace data'}
             </button>
           </div>

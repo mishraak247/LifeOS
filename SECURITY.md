@@ -1,4 +1,9 @@
 # Privacy and security
+
+## Release privacy
+
+Saved data, unsaved recovery records and ordinary exports are unencrypted. Protect the local browser profile and exported files. The Windows server binds only to 127.0.0.1:4173 and checks the Host header. The static page restricts connections, scripts and images via CSP. Offline installation verifies application file hashes. Backup checksums detect corruption but do not prove a sender’s identity. Use trusted local files. See docs/release/GUIDE.md for backup and recovery.
+
 Local-first does not mean encrypted: browser storage is readable by same-origin scripts and local device users. Explain browser clearing and private browsing risks; offer backups. No telemetry, external fonts, remote images or network calls by default. Avoid unsafe HTML; sanitize rich text and validate URLs. Reject SVG/HTML uploads by default; accept decoded raster images with size limits (proposed 10 MB per image, 100 MB import), handle quota failures. Validate import schema and references before writes; reject prototype pollution keys and unsupported versions. Use CSP compatible with chosen libraries, no eval, no secrets in repo. Dependency audit and license review; do not blindly auto-fix breaking updates. Optional sync requires authentication, authorization, transport security, conflict handling and explicit opt-in. AI/JARVIS integrations require scoped permissions and confirmation for destructive actions. No public deployment or remote pushes without user approval.
 
 ## M3 boundaries

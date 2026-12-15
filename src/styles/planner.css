@@ -113,7 +113,7 @@
   margin-right: 10px;
 }
 .workspace {
-  max-width: 1010px;
+  max-width: 100%;
   margin-inline: auto;
 }
 .page-title,

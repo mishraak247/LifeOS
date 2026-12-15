@@ -18,7 +18,7 @@ const files = []
 let bytes = 0
 for (const path of (await walk(root)).sort()) {
   const name = relative(root, path).replaceAll('\\', '/')
-  if (!/^(index\.html|manifest\.webmanifest|icons\/[\w.-]+\.png|assets\/[\w./-]+\.(?:js|css|woff2?|svg|png|webp|jpe?g|avif))$/.test(name)) continue
+  if (!/^(LifeOS-LICENSE\.txt|DM-Sans-LICENSE\.txt|JS-LICENSES\.md|index\.html|manifest\.webmanifest|icons\/[\w.-]+\.png|assets\/[\w./-]+\.(?:js|css|woff2?|svg|png|webp|jpe?g|avif))$/.test(name)) continue
   const data = await readFile(path)
   bytes += data.length
   files.push({ path: name, sha256: digest(data) })

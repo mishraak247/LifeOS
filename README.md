@@ -1,12 +1,16 @@
 # LifeOS
 
+[1.0.0 installation, user guide and migration](docs/release/GUIDE.md) · [Release verification and limitations](docs/release/REPORT.md) · [Cloudflare Pages](docs/deployment/laptop-release.md)
+
+The Windows x64 package includes a local server. Extract it and run Start-LifeOS.cmd. The Production ZIP contains the static site. This source tree includes the locked dependencies manifest, tests and build scripts. Milestone reports and older handoff instructions describe their respective snapshots.
+
 LifeOS is an MIT-licensed personal planner. Your tasks, checklists, preferences and completion history stay in IndexedDB in your browser. There is no account, cloud sync or telemetry.
 
-![Desktop dashboard with a daily plan](docs/m3/today-desktop.png)
+![Desktop dashboard with a daily plan](docs/release/1440-today.png)
 
 ## Run from source
 
-This archive does not contain a verified production build. Historical screenshots and reports in `docs/m0`–`docs/m3` describe earlier checkpoints, not the current application. Install Node.js >=24.15.0, then run from the repository root:
+Install Node.js >=24.15.0, then run from the repository root:
 
 ```sh
 npm ci
@@ -40,7 +44,7 @@ Choose a group in the header and then a section below it. On a phone open the me
 
 - **Groceries** holds dated lists. Add an item inline and select its name to edit notes, price or product. Use the list icons to edit, duplicate, archive or delete. A deletion offers undo until you leave the view or delete another record of that kind.
 - **Products** can send all flagged items to a chosen active list. Buying whole units prompts you to update inventory. Cancel records the purchase alone. Reopening the row does not reverse inventory.
-- **Meals** shows the week in both Groceries and Meals. Open a slot or add a meal under a custom name. Drag to another day or edit the date. To copy specific days, check their headings and select the starting date. Existing conflicting slots require confirmation.
+- **Meals** shows the week in both Groceries and Meals. Open a slot or add a meal under a custom name. Drag to another day or edit the date. To copy specific days, check their headings and select the starting date. Multiple dishes can share a meal slot.
 - **Recipes** scales ingredient amounts when the serving count changes on the card. Select a list before adding ingredients. Identical sources are skipped on repeat. Edit the list if you need a second batch.
 - **Notebook** includes eight optional templates. Select a folder before creating a child. Expand Tags, folder and links to organize the current note. Use the toolbar or Ctrl / Command with B, I, U or Z. Paste inserts plain text. Use the photo button to embed local images. Wait for Saved before closing. Recover deleted notes from Trash in the view selector.
 - **Migration** runs on first open at the existing origin. Export from M2 beforehand when possible. To transfer between origins, export a backup at the original address and import in Settings at the destination. Backups include local photos.

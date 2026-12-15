@@ -1,3 +1,4 @@
+import { Guide, Welcome } from '../features/Guide'
 import { restoreTrash } from '../db/trash'
 import { Assistant } from '../features/assistant/Assistant'
 import { Focus } from '../features/productivity/Focus'
@@ -40,6 +41,7 @@ import { PlannerContext, useStore } from './planner'
 
 const titles: Record<string, string> = {
   '/': 'Home',
+  '/guide': 'Getting started and privacy',
   '/timer': 'Focus Timer',
   '/assistant': 'Assistant',
   '/rules': 'Life rules',
@@ -135,10 +137,12 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
           <InvalidLocation invalidDate />
         ) : (
           <Routes>
+            {!sample && <Route path="/guide" element={<Guide />} />}
             <Route
               path="/"
               element={
                 <>
+                  {!sample && <Welcome />}
                   <Hero selected={selected} today={today} plan={planFor(selected)} />
                   <WeekStrip selected={selected} today={today} planFor={planFor} />
                   {!sample &&
@@ -273,6 +277,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
           </div>
         )}
       </main>
+      {!sample && <footer className="frame site-footer"><Link to="/guide">Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
     </PlannerContext.Provider>
   )
 }

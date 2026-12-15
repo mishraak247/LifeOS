@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { noiseSamples } from './focus-tools'
 
-export function AmbientSound() {
+export function useAmbientSound() {
   const [style, setStyle] = useState<'White' | 'Soft rain'>('Soft rain')
   const [volume, setVolume] = useState(15)
   const [playing, setPlaying] = useState(false)

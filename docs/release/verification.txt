@@ -1,0 +1,432 @@
+--- ciV ---
+added 282 packages in 5s
+--- typescript ---
+> lifeos@1.0.0 typecheck
+> tsc --noEmit
+--- eslint ---
+> lifeos@1.0.0 lint
+> eslint . --max-warnings=0
+--- vitest ---
+> lifeos@1.0.0 test
+> vitest run
+ RUN  v5.1.2 .
+ Test Files  40 passed (40)
+      Tests  182 passed (182)
+   Start at  16:38:01
+   Duration  369.77s (environment 61%, import 16%, setup 11%, tests 8%, transform 4%)
+Environment  jsdom was created 40 times · 199.09s total, 61% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+--- publicbuild ---
+> lifeos@1.0.0 build
+> vite build && node scripts/build-offline.mjs
+vite v8.4.2 building client environment for production...
+transforming...
+✓ 2562 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                           2.31 kB │ gzip:   1.07 kB
+dist/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2     36.93 kB
+dist/JS-LICENSES.md                                      61.84 kB
+dist/assets/index-DNm_PdSu.css                           68.50 kB │ gzip:  15.65 kB
+dist/assets/index-B8EdMYci.js                         1,309.20 kB │ gzip: 397.34 kB
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 796ms
+Offline release 216f06aca2044bdbcfa02fe9: 10 files, 1489386 bytes
+--- worker ---
+PASS deterministic manifest and SHA-256 file digests
+PASS install caches every verified file
+PASS scoped activation preserves unrelated caches
+PASS cached navigation and asset fetch without network
+PASS private, external and non-GET requests not intercepted
+PASS offline status detects missing cached files
+PASS repair rejects mismatched deployment bytes
+PASS failed install does not remove earlier releases
+--- publicE ---
+  ✓    3 [desktop] › tests/e2e/choice-trackers.spec.ts:3:1 › records one daily choice, keeps historical choices after edits, and supports archive (6.1s)
+  ✓    2 [desktop] › tests/e2e/dashboard-health.spec.ts:3:1 › Today includes numeric tracker targets and updates after recording a value (5.8s)
+  ✓    1 [desktop] › tests/e2e/calendar-occurrence-trash.spec.ts:3:1 › restore one Calendar occurrence without reviving or deleting the rest of its series (7.0s)
+  ✓    4 [desktop] › tests/e2e/focus-display.spec.ts:2:1 › flip clock uses same persisted session as normal timer (5.4s)
+  ✓    6 [desktop] › tests/e2e/focus-motion.spec.ts:3:1 › Focus entrance and flip animate normally; reduced motion keeps timer and controls working (5.3s)
+  ✓    7 [desktop] › tests/e2e/focus-display.spec.ts:18:1 › full-screen focus fits a narrow mobile viewport (3.0s)
+  ✓    5 [desktop] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (11.5s)
+  ✓    8 [desktop] › tests/e2e/focus-presets-stopwatch.spec.ts:3:1 › saved Pomodoro phase presets and stopwatch remain independent across reload (8.9s)
+  ✓   11 [desktop] › tests/e2e/focus-presets-stopwatch.spec.ts:42:1 › automatic short break uses the saved preset (4.6s)
+  ✓    9 [desktop] › tests/e2e/focus-workspace.spec.ts:3:1 › ring workspace shares pause, task selection and a single completed timer session (12.2s)
+  ✓   10 [desktop] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (10.0s)
+  ✓   12 [desktop] › tests/e2e/goals.spec.ts:2:1 › creates a goal and completes a milestone, then persists it (4.8s)
+  ✓   13 [desktop] › tests/e2e/health.spec.ts:2:1 › numeric tracker persists a daily value (5.1s)
+  ✓   15 [desktop] › tests/e2e/goals.spec.ts:3:1 › moves work task to next day and keeps a single canonical record (5.1s)
+  ✓   16 [desktop] › tests/e2e/health.spec.ts:3:1 › workout plan starts an editable session (5.1s)
+  ✓   17 [desktop] › tests/e2e/laptop-layout.spec.ts:3:1 › compact laptop layout keeps core navigation, primary panels and keyboard focus usable (5.1s)
+  ✓   14 [desktop] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (13.1s)
+  ✓   18 [desktop] › tests/e2e/health.spec.ts:4:1 › refills persist and fitness activity distinguishes session states (6.9s)
+  ✓   20 [desktop] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (7.1s)
+  ✓   21 [desktop] › tests/e2e/m8.spec.ts:2:1 › vision batch duplication and undo preserve object count (3.7s)
+  ✓   23 [desktop] › tests/e2e/m8.spec.ts:14:1 › focus exposes local audio and automatic cycle controls without starting automatically (3.4s)
+  ✓   22 [desktop] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (5.7s)
+  ✓   19 [desktop] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (13.6s)
+  ✓   25 [desktop] › tests/e2e/money-trash.spec.ts:3:1 › a quick expense can be recovered from Money Trash with its amount intact (4.5s)
+  ✓   27 [desktop] › tests/e2e/money.spec.ts:2:1 › records income and a recurring bill, settles once and survives reload (5.2s)
+  ✓   24 [desktop] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (12.4s)
+  ✓   26 [desktop] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (14.6s)
+  ✓   29 [desktop] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (10.4s)
+  ✓   28 [desktop] › tests/e2e/notebook-copy.spec.ts:2:1 › copying a stale recovery draft with an image preserves the newer original and the source draft (12.3s)
+  ✓   32 [desktop] › tests/e2e/notebook-durable-images.spec.ts:19:1 › unsaved Notebook image and text recover across tab closure before canonical save (7.3s)
+  ✓   30 [desktop] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (17.0s)
+  ✓   33 [desktop] › tests/e2e/notebook-durable-images.spec.ts:41:1 › combined canonical and image staging failures do not claim durable recovery (5.2s)
+  ✓   34 [desktop] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (6.2s)
+  ✓   36 [desktop] › tests/e2e/living.spec.ts:203:1 › multiple dishes share a slot, copy together and remove independently (6.2s)
+  ✓   35 [desktop] › tests/e2e/notebook-durable-images.spec.ts:52:1 › image recovery bytes survive restarting the browser process with the same profile (14.1s)
+  ✓   31 [desktop] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (29.8s)
+  ✓   37 [desktop] › tests/e2e/notebook-recovery.spec.ts:2:1 › two failed notebook sessions remain separately recoverable after closing (8.3s)
+  ✓   39 [desktop] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (5.3s)
+  ✓   40 [desktop] › tests/e2e/notebook-recovery.spec.ts:32:1 › emergency export preserves a readable image when the other encoding fails (5.3s)
+  ✓   41 [desktop] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (6.0s)
+  ✓   38 [desktop] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new text recovery draft after restore (14.2s)
+  ✓   42 [desktop] › tests/e2e/offline.spec.ts:3:1 › opt-in offline installation supports a cold reload and previously unopened modules (5.8s)
+  ✓   45 [desktop] › tests/e2e/offline.spec.ts:18:1 › header stays within narrow phone and tablet viewports (6.5s)
+  ✓   46 [desktop] › tests/e2e/productivity.spec.ts:2:1 › focus timer survives reload and pause (2.7s)
+  ✓   44 [desktop] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new image recovery draft after restore (13.2s)
+  ✓   47 [desktop] › tests/e2e/productivity.spec.ts:3:1 › reminder can be completed and reopened after reload (4.7s)
+  ✓   43 [desktop] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (18.7s)
+  ✓   48 [desktop] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (6.0s)
+  ✓   49 [desktop] › tests/e2e/productivity.spec.ts:4:1 › notebook drawing persists alongside text and day link (4.5s)
+  ✓   52 [desktop] › tests/e2e/qa-planning.spec.ts:3:1 › Upcoming shows a reminder-only day and moves it after midnight snooze (6.6s)
+  ✓   50 [desktop] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (12.1s)
+  ✓   53 [desktop] › tests/e2e/qa-planning.spec.ts:31:1 › creating a new tracker does not make earlier days incomplete (4.1s)
+  ✘   51 [desktop] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (12.3s)
+  ✓   55 [desktop] › tests/e2e/quick-expense.spec.ts:3:1 › Money quick expense validates, saves once, and persists without opening the full editor (5.3s)
+  ✓   57 [desktop] › tests/e2e/reminder-calendar.spec.ts:3:1 › calendar and Today follow a cross-midnight snooze (4.9s)
+  ✓   56 [desktop] › tests/e2e/release.spec.ts:4:1 › emergency download imports into a new note and retains the newer original (9.3s)
+  ✓   59 [desktop] › tests/e2e/release.spec.ts:61:1 › planner fills the viewport and shows keyboard focus inside navigation (3.5s)
+  ✓   58 [desktop] › tests/e2e/trash-goal-fitness.spec.ts:3:1 › goal and independent workout session are restored after reload (8.8s)
+  ✓   54 [desktop] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (21.5s)
+  ✓   60 [desktop] › tests/e2e/release.spec.ts:96:1 › sound volume follows the timer into and out of the ring workspace (4.3s)
+  ✓   63 [desktop] › tests/e2e/release.spec.ts:110:1 › reset remains unavailable during backup validation (3.9s)
+  ✓   61 [desktop] › tests/e2e/trash-linked.spec.ts:4:1 › project Trash restores a retained task to its original column (9.6s)
+  ✓   64 [desktop] › tests/e2e/trash-schedule-board.spec.ts:2:1 › deleted reminder restores after reloading Settings (4.8s)
+  ✓   65 [desktop] › tests/e2e/trash-linked.spec.ts:35:1 › Notebook folder restores its note and image after reload (8.0s)
+  ✓   66 [desktop] › tests/e2e/trash-schedule-board.spec.ts:22:1 › Vision Board with a local photo survives Trash, reload and restoration (7.2s)
+  ✓   62 [desktop] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (19.3s)
+  ✓   68 [desktop] › tests/e2e/trash-schedule-board.spec.ts:51:1 › a Calendar series returns after restoring the whole event from Settings (5.2s)
+  ✓   69 [desktop] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (5.1s)
+  ✓   67 [desktop] › tests/e2e/trash.spec.ts:5:1 › restores a completed task from Settings after reload (12.9s)
+  ✓   70 [desktop] › tests/e2e/vision-decorations.spec.ts:3:1 › adds original clip and botanical decorations, saves them, and exports a PNG (6.1s)
+  ✓   71 [desktop] › tests/e2e/vision-groups.spec.ts:2:1 › saved Vision group selects and moves both layers, then ungroup can be undone (7.5s)
+  ✓   73 [desktop] › tests/e2e/vision-decorations.spec.ts:22:1 › Rules is available from the primary navigation (3.8s)
+  ✓   74 [desktop] › tests/e2e/vision-transforms.spec.ts:2:1 › uniform scaling and group rotation persist and undo as complete changes (5.3s)
+  ✓   72 [desktop] › tests/e2e/trash.spec.ts:35:1 › restores a grocery list and checks after reload; expired item cannot be restored (9.9s)
+  ✓   75 [desktop] › tests/e2e/vision.spec.ts:2:1 › creates a board, edits and undoes a layer, and reloads saved state (5.5s)
+  ✓   76 [desktop] › tests/e2e/widget-order.spec.ts:3:1 › Today widget order is keyboard operable, persists, and resets without unhiding widgets (7.4s)
+  ✓   78 [tablet] › tests/e2e/choice-trackers.spec.ts:3:1 › records one daily choice, keeps historical choices after edits, and supports archive (4.9s)
+  ✓   77 [tablet] › tests/e2e/calendar-occurrence-trash.spec.ts:3:1 › restore one Calendar occurrence without reviving or deleting the rest of its series (5.8s)
+  ✓   79 [tablet] › tests/e2e/dashboard-health.spec.ts:3:1 › Today includes numeric tracker targets and updates after recording a value (5.2s)
+  ✓   80 [tablet] › tests/e2e/focus-display.spec.ts:2:1 › flip clock uses same persisted session as normal timer (5.2s)
+  ✓   83 [tablet] › tests/e2e/focus-display.spec.ts:18:1 › full-screen focus fits a narrow mobile viewport (3.1s)
+  ✓   81 [tablet] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (9.8s)
+  ✓   82 [tablet] › tests/e2e/focus-motion.spec.ts:3:1 › Focus entrance and flip animate normally; reduced motion keeps timer and controls working (4.9s)
+  ✓   84 [tablet] › tests/e2e/focus-presets-stopwatch.spec.ts:3:1 › saved Pomodoro phase presets and stopwatch remain independent across reload (6.3s)
+  ✓   85 [tablet] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (6.0s)
+  ✓   87 [tablet] › tests/e2e/focus-presets-stopwatch.spec.ts:42:1 › automatic short break uses the saved preset (3.8s)
+  ✓   86 [tablet] › tests/e2e/focus-workspace.spec.ts:3:1 › ring workspace shares pause, task selection and a single completed timer session (10.2s)
+  ✓   89 [tablet] › tests/e2e/goals.spec.ts:2:1 › creates a goal and completes a milestone, then persists it (4.5s)
+  ✓   90 [tablet] › tests/e2e/health.spec.ts:2:1 › numeric tracker persists a daily value (4.2s)
+  ✓   88 [tablet] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (10.1s)
+  ✓   91 [tablet] › tests/e2e/goals.spec.ts:3:1 › moves work task to next day and keeps a single canonical record (4.8s)
+  ✓   92 [tablet] › tests/e2e/health.spec.ts:3:1 › workout plan starts an editable session (4.0s)
+  -   94 [tablet] › tests/e2e/laptop-layout.spec.ts:3:1 › compact laptop layout keeps core navigation, primary panels and keyboard focus usable
+  ✓   93 [tablet] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (7.1s)
+  ✓   95 [tablet] › tests/e2e/health.spec.ts:4:1 › refills persist and fitness activity distinguishes session states (5.8s)
+  ✓   97 [tablet] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (4.0s)
+  ✓   98 [tablet] › tests/e2e/m8.spec.ts:2:1 › vision batch duplication and undo preserve object count (3.6s)
+  ✓  100 [tablet] › tests/e2e/m8.spec.ts:14:1 › focus exposes local audio and automatic cycle controls without starting automatically (2.5s)
+  ✓   96 [tablet] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (12.5s)
+  ✓  101 [tablet] › tests/e2e/money-trash.spec.ts:3:1 › a quick expense can be recovered from Money Trash with its amount intact (4.4s)
+  ✓   99 [tablet] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (10.3s)
+  ✓  103 [tablet] › tests/e2e/money.spec.ts:2:1 › records income and a recurring bill, settles once and survives reload (4.0s)
+  ✓  102 [tablet] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (12.3s)
+  ✓  104 [tablet] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (7.8s)
+  ✓  105 [tablet] › tests/e2e/notebook-copy.spec.ts:2:1 › copying a stale recovery draft with an image preserves the newer original and the source draft (8.3s)
+  ✓  108 [tablet] › tests/e2e/notebook-durable-images.spec.ts:19:1 › unsaved Notebook image and text recover across tab closure before canonical save (6.4s)
+  ✓  109 [tablet] › tests/e2e/notebook-durable-images.spec.ts:41:1 › combined canonical and image staging failures do not claim durable recovery (3.7s)
+  ✓  106 [tablet] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (15.3s)
+  ✓  111 [tablet] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (5.9s)
+  ✓  107 [tablet] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (24.3s)
+  ✓  112 [tablet] › tests/e2e/living.spec.ts:203:1 › multiple dishes share a slot, copy together and remove independently (6.1s)
+  ✓  110 [tablet] › tests/e2e/notebook-durable-images.spec.ts:52:1 › image recovery bytes survive restarting the browser process with the same profile (14.8s)
+  ✓  113 [tablet] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (4.2s)
+  ✓  114 [tablet] › tests/e2e/notebook-recovery.spec.ts:2:1 › two failed notebook sessions remain separately recoverable after closing (6.4s)
+  ✓  116 [tablet] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (5.4s)
+  ✓  117 [tablet] › tests/e2e/notebook-recovery.spec.ts:32:1 › emergency export preserves a readable image when the other encoding fails (4.4s)
+  ✓  118 [tablet] › tests/e2e/offline.spec.ts:3:1 › opt-in offline installation supports a cold reload and previously unopened modules (4.3s)
+  ✓  115 [tablet] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new text recovery draft after restore (12.8s)
+  ✓  120 [tablet] › tests/e2e/offline.spec.ts:18:1 › header stays within narrow phone and tablet viewports (6.8s)
+  ✓  122 [tablet] › tests/e2e/productivity.spec.ts:2:1 › focus timer survives reload and pause (2.4s)
+  ✓  123 [tablet] › tests/e2e/productivity.spec.ts:3:1 › reminder can be completed and reopened after reload (3.6s)
+  ✓  121 [tablet] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new image recovery draft after restore (12.1s)
+  ✓  119 [tablet] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (15.7s)
+  ✓  124 [tablet] › tests/e2e/productivity.spec.ts:4:1 › notebook drawing persists alongside text and day link (5.0s)
+  ✓  125 [tablet] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (6.9s)
+  ✓  127 [tablet] › tests/e2e/qa-planning.spec.ts:3:1 › Upcoming shows a reminder-only day and moves it after midnight snooze (4.7s)
+  ✓  126 [tablet] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (11.2s)
+  ✓  129 [tablet] › tests/e2e/qa-planning.spec.ts:31:1 › creating a new tracker does not make earlier days incomplete (5.1s)
+  ✓  131 [tablet] › tests/e2e/quick-expense.spec.ts:3:1 › Money quick expense validates, saves once, and persists without opening the full editor (2.9s)
+  ✘  128 [tablet] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (10.6s)
+  ✓  132 [tablet] › tests/e2e/release.spec.ts:4:1 › emergency download imports into a new note and retains the newer original (7.0s)
+  ✓  134 [tablet] › tests/e2e/release.spec.ts:61:1 › planner fills the viewport and shows keyboard focus inside navigation (3.2s)
+  ✓  133 [tablet] › tests/e2e/reminder-calendar.spec.ts:3:1 › calendar and Today follow a cross-midnight snooze (4.8s)
+  ✓  130 [tablet] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (17.3s)
+  ✓  135 [tablet] › tests/e2e/release.spec.ts:96:1 › sound volume follows the timer into and out of the ring workspace (3.2s)
+  ✓  138 [tablet] › tests/e2e/release.spec.ts:110:1 › reset remains unavailable during backup validation (2.1s)
+  ✓  136 [tablet] › tests/e2e/trash-goal-fitness.spec.ts:3:1 › goal and independent workout session are restored after reload (7.5s)
+  ✓  139 [tablet] › tests/e2e/trash-linked.spec.ts:4:1 › project Trash restores a retained task to its original column (6.8s)
+  ✓  140 [tablet] › tests/e2e/trash-schedule-board.spec.ts:2:1 › deleted reminder restores after reloading Settings (4.9s)
+  ✓  137 [tablet] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (16.1s)
+  ✓  141 [tablet] › tests/e2e/trash-linked.spec.ts:35:1 › Notebook folder restores its note and image after reload (7.6s)
+  ✓  142 [tablet] › tests/e2e/trash-schedule-board.spec.ts:22:1 › Vision Board with a local photo survives Trash, reload and restoration (8.0s)
+  ✓  143 [tablet] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (5.4s)
+  ✓  145 [tablet] › tests/e2e/trash-schedule-board.spec.ts:51:1 › a Calendar series returns after restoring the whole event from Settings (5.1s)
+  ✓  146 [tablet] › tests/e2e/vision-decorations.spec.ts:3:1 › adds original clip and botanical decorations, saves them, and exports a PNG (4.5s)
+  ✓  144 [tablet] › tests/e2e/trash.spec.ts:5:1 › restores a completed task from Settings after reload (10.1s)
+  ✓  148 [tablet] › tests/e2e/vision-decorations.spec.ts:22:1 › Rules is available from the primary navigation (2.6s)
+  ✓  147 [tablet] › tests/e2e/vision-groups.spec.ts:2:1 › saved Vision group selects and moves both layers, then ungroup can be undone (6.8s)
+  ✓  150 [tablet] › tests/e2e/vision-transforms.spec.ts:2:1 › uniform scaling and group rotation persist and undo as complete changes (5.8s)
+  ✓  151 [tablet] › tests/e2e/vision.spec.ts:2:1 › creates a board, edits and undoes a layer, and reloads saved state (4.6s)
+  ✓  149 [tablet] › tests/e2e/trash.spec.ts:35:1 › restores a grocery list and checks after reload; expired item cannot be restored (7.9s)
+  ✓  152 [tablet] › tests/e2e/widget-order.spec.ts:3:1 › Today widget order is keyboard operable, persists, and resets without unhiding widgets (6.0s)
+  ✓  153 [mobile] › tests/e2e/calendar-occurrence-trash.spec.ts:3:1 › restore one Calendar occurrence without reviving or deleting the rest of its series (4.5s)
+  ✓  154 [mobile] › tests/e2e/choice-trackers.spec.ts:3:1 › records one daily choice, keeps historical choices after edits, and supports archive (5.1s)
+  ✓  155 [mobile] › tests/e2e/dashboard-health.spec.ts:3:1 › Today includes numeric tracker targets and updates after recording a value (4.4s)
+  ✓  157 [mobile] › tests/e2e/focus-display.spec.ts:2:1 › flip clock uses same persisted session as normal timer (5.2s)
+  ✓  158 [mobile] › tests/e2e/focus-motion.spec.ts:3:1 › Focus entrance and flip animate normally; reduced motion keeps timer and controls working (4.0s)
+  ✓  159 [mobile] › tests/e2e/focus-display.spec.ts:18:1 › full-screen focus fits a narrow mobile viewport (2.1s)
+  ✓  156 [mobile] › tests/e2e/dashboard.spec.ts:45:1 › empty dashboard, responsive columns, card disclosure and reduced motion (9.1s)
+  ✓  160 [mobile] › tests/e2e/focus-presets-stopwatch.spec.ts:3:1 › saved Pomodoro phase presets and stopwatch remain independent across reload (6.8s)
+  ✓  161 [mobile] › tests/e2e/dashboard.spec.ts:67:1 › date jump, leap day, week controls, back and today (7.1s)
+  ✓  162 [mobile] › tests/e2e/focus-workspace.spec.ts:3:1 › ring workspace shares pause, task selection and a single completed timer session (9.4s)
+  ✓  163 [mobile] › tests/e2e/focus-presets-stopwatch.spec.ts:42:1 › automatic short break uses the saved preset (3.8s)
+  ✓  165 [mobile] › tests/e2e/goals.spec.ts:2:1 › creates a goal and completes a milestone, then persists it (3.7s)
+  ✓  166 [mobile] › tests/e2e/health.spec.ts:2:1 › numeric tracker persists a daily value (3.8s)
+  ✓  167 [mobile] › tests/e2e/goals.spec.ts:3:1 › moves work task to next day and keeps a single canonical record (3.4s)
+  -  169 [mobile] › tests/e2e/laptop-layout.spec.ts:3:1 › compact laptop layout keeps core navigation, primary panels and keyboard focus usable
+  ✓  164 [mobile] › tests/e2e/dashboard.spec.ts:89:1 › sample is opt-in, consistent across routes and cleared on exit or reload (10.7s)
+  ✓  168 [mobile] › tests/e2e/health.spec.ts:3:1 › workout plan starts an editable session (3.7s)
+  ✓  172 [mobile] › tests/e2e/health.spec.ts:4:1 › refills persist and fitness activity distinguishes session states (5.6s)
+  ✓  171 [mobile] › tests/e2e/dashboard.spec.ts:119:1 › keyboard access, privacy, navigation and error recovery (7.6s)
+  ✓  173 [mobile] › tests/e2e/m8.spec.ts:2:1 › vision batch duplication and undo preserve object count (3.4s)
+  ✓  170 [mobile] › tests/e2e/living.spec.ts:36:1 › shopping list, inventory, undo, status and archived history (10.6s)
+  ✓  175 [mobile] › tests/e2e/m8.spec.ts:14:1 › focus exposes local audio and automatic cycle controls without starting automatically (2.6s)
+  ✓  174 [mobile] › tests/e2e/dashboard.spec.ts:146:1 › loaded shell works without connectivity across daylight saving changes (4.2s)
+  ✓  177 [mobile] › tests/e2e/money-trash.spec.ts:3:1 › a quick expense can be recovered from Money Trash with its amount intact (3.8s)
+  ✓  179 [mobile] › tests/e2e/money.spec.ts:2:1 › records income and a recurring bill, settles once and survives reload (4.2s)
+  ✓  178 [mobile] › tests/e2e/modules.spec.ts:28:1 › calendar event recurrence, move, edit and delete (10.6s)
+  ✓  176 [mobile] › tests/e2e/living.spec.ts:71:1 › recipes, scaling and linked weekly meals offline (12.8s)
+  ✓  180 [mobile] › tests/e2e/notebook-copy.spec.ts:2:1 › copying a stale recovery draft with an image preserves the newer original and the source draft (7.9s)
+  ✓  181 [mobile] › tests/e2e/modules.spec.ts:60:1 › canonical project task, Kanban, archive and unlink (8.2s)
+  ✓  183 [mobile] › tests/e2e/notebook-durable-images.spec.ts:19:1 › unsaved Notebook image and text recover across tab closure before canonical save (6.5s)
+  ✓  185 [mobile] › tests/e2e/notebook-durable-images.spec.ts:41:1 › combined canonical and image staging failures do not claim durable recovery (3.5s)
+  ✓  182 [mobile] › tests/e2e/living.spec.ts:112:1 › folders, structured notebook, search, trash and backup with images (14.8s)
+  ✓  187 [mobile] › tests/e2e/living.spec.ts:168:1 › format toolbar, safe paste, table, checklist and reopen offline (6.7s)
+  ✓  186 [mobile] › tests/e2e/notebook-durable-images.spec.ts:52:1 › image recovery bytes survive restarting the browser process with the same profile (12.7s)
+  ✓  188 [mobile] › tests/e2e/living.spec.ts:203:1 › multiple dishes share a slot, copy together and remove independently (6.2s)
+  ✓  184 [mobile] › tests/e2e/modules.spec.ts:96:1 › product, care, habits and historic checks offline (25.8s)
+  ✓  189 [mobile] › tests/e2e/notebook-recovery.spec.ts:2:1 › two failed notebook sessions remain separately recoverable after closing (6.3s)
+  ✓  191 [mobile] › tests/e2e/modules.spec.ts:141:1 › grouped navigation and quick actions (3.5s)
+  ✓  192 [mobile] › tests/e2e/notebook-recovery.spec.ts:32:1 › emergency export preserves a readable image when the other encoding fails (4.4s)
+  ✓  190 [mobile] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new text recovery draft after restore (11.8s)
+  ✓  193 [mobile] › tests/e2e/modules.spec.ts:161:1 › dashboard quick links and historical progress after a weekday edit (6.8s)
+  ✓  194 [mobile] › tests/e2e/offline.spec.ts:3:1 › opt-in offline installation supports a cold reload and previously unopened modules (5.8s)
+  ✓  197 [mobile] › tests/e2e/offline.spec.ts:18:1 › header stays within narrow phone and tablet viewports (6.2s)
+  ✓  195 [mobile] › tests/e2e/notebook-trash-fence.spec.ts:12:3 › a pre-trash editor cannot write a new image recovery draft after restore (12.1s)
+  ✓  198 [mobile] › tests/e2e/productivity.spec.ts:2:1 › focus timer survives reload and pause (3.8s)
+  ✓  199 [mobile] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (5.7s)
+  ✓  200 [mobile] › tests/e2e/productivity.spec.ts:3:1 › reminder can be completed and reopened after reload (3.6s)
+  ✓  196 [mobile] › tests/e2e/planner.spec.ts:37:1 › daily plan, recurrence, subtask, sample isolation and offline edit (15.8s)
+  ✓  202 [mobile] › tests/e2e/productivity.spec.ts:4:1 › notebook drawing persists alongside text and day link (5.7s)
+  ✓  204 [mobile] › tests/e2e/qa-planning.spec.ts:3:1 › Upcoming shows a reminder-only day and moves it after midnight snooze (3.2s)
+  ✘  201 [mobile] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (11.0s)
+  ✓  203 [mobile] › tests/e2e/planner.spec.ts:102:1 › task views, filters, ordering, deletion, undo and keyboard search (10.5s)
+  ✓  205 [mobile] › tests/e2e/qa-planning.spec.ts:31:1 › creating a new tracker does not make earlier days incomplete (3.9s)
+  ✓  207 [mobile] › tests/e2e/release.spec.ts:4:1 › emergency download imports into a new note and retains the newer original (6.9s)
+  ✓  208 [mobile] › tests/e2e/quick-expense.spec.ts:3:1 › Money quick expense validates, saves once, and persists without opening the full editor (3.7s)
+  ✓  209 [mobile] › tests/e2e/release.spec.ts:61:1 › planner fills the viewport and shows keyboard focus inside navigation (2.8s)
+  ✓  210 [mobile] › tests/e2e/reminder-calendar.spec.ts:3:1 › calendar and Today follow a cross-midnight snooze (4.4s)
+  ✓  211 [mobile] › tests/e2e/release.spec.ts:96:1 › sound volume follows the timer into and out of the ring workspace (3.0s)
+  ✓  213 [mobile] › tests/e2e/release.spec.ts:110:1 › reset remains unavailable during backup validation (2.7s)
+  ✓  212 [mobile] › tests/e2e/trash-goal-fitness.spec.ts:3:1 › goal and independent workout session are restored after reload (6.9s)
+  ✓  206 [mobile] › tests/e2e/planner.spec.ts:152:1 › preferences, JSON export, invalid input, reset and confirmed import (19.2s)
+  ✓  214 [mobile] › tests/e2e/trash-linked.spec.ts:4:1 › project Trash restores a retained task to its original column (6.1s)
+  ✓  215 [mobile] › tests/e2e/trash-schedule-board.spec.ts:2:1 › deleted reminder restores after reloading Settings (4.9s)
+  ✓  217 [mobile] › tests/e2e/trash-linked.spec.ts:35:1 › Notebook folder restores its note and image after reload (7.3s)
+  ✓  218 [mobile] › tests/e2e/trash-schedule-board.spec.ts:22:1 › Vision Board with a local photo survives Trash, reload and restoration (6.9s)
+  ✓  216 [mobile] › tests/e2e/planner.spec.ts:204:1 › stored data survives a Chromium process restart (15.1s)
+  ✓  220 [mobile] › tests/e2e/trash-schedule-board.spec.ts:51:1 › a Calendar series returns after restoring the whole event from Settings (5.1s)
+  ✓  221 [mobile] › tests/e2e/planner.spec.ts:228:1 › blocked database startup offers recovery without clearing the planner (4.0s)
+  ✓  219 [mobile] › tests/e2e/trash.spec.ts:5:1 › restores a completed task from Settings after reload (10.4s)
+  ✓  222 [mobile] › tests/e2e/vision-decorations.spec.ts:3:1 › adds original clip and botanical decorations, saves them, and exports a PNG (4.8s)
+  ✓  225 [mobile] › tests/e2e/vision-decorations.spec.ts:22:1 › Rules is available from the primary navigation (2.7s)
+  ✓  223 [mobile] › tests/e2e/vision-groups.spec.ts:2:1 › saved Vision group selects and moves both layers, then ungroup can be undone (6.3s)
+  ✓  224 [mobile] › tests/e2e/trash.spec.ts:35:1 › restores a grocery list and checks after reload; expired item cannot be restored (9.0s)
+  ✓  226 [mobile] › tests/e2e/vision-transforms.spec.ts:2:1 › uniform scaling and group rotation persist and undo as complete changes (5.2s)
+  ✓  227 [mobile] › tests/e2e/vision.spec.ts:2:1 › creates a board, edits and undoes a layer, and reloads saved state (5.2s)
+  ✓  228 [mobile] › tests/e2e/widget-order.spec.ts:3:1 › Today widget order is keyboard operable, persists, and resets without unhiding widgets (4.8s)
+  3 failed
+  2 skipped
+  223 passed (9.6m)
+--- public-retest ---
+> lifeos@1.0.0 test:e2e
+> playwright test --trace off --workers 2 --output ../public-retest public.spec.ts
+Running 6 tests using 2 workers
+  ✓  2 [desktop] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (5.8s)
+  ✓  1 [tablet] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (5.5s)
+  ✓  3 [desktop] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (7.7s)
+  ✓  4 [tablet] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (7.2s)
+  ✓  5 [mobile] › tests/e2e/public.spec.ts:4:1 › new users can find help, privacy, install and recovery guidance (2.4s)
+  ✓  6 [mobile] › tests/e2e/public.spec.ts:18:1 › independent browser profiles retain separate datasets and regional preferences (4.2s)
+  6 passed (28.8s)
+--- auditpublic ---
+found 0 vulnerabilities
+--- pack-final ---
+Port 4173 is in use. Close the previous LifeOS server or other program using this port and try again.
+Verified integrity of 10 files
+Offline photo saved, reloaded, ZIP downloaded 55314
+Offline reset, complete ZIP restore and image verification passed
+--- https ---
+HTTPS staging release ready
+New version waits for previous client
+PASS final cache only, offline cold load, notebook survives 216f06aca2044bdbcfa02fe9
+--- profiles-check ---
+PASS 0 fresh profile write
+PASS 1 fresh profile write
+PASS 0 isolated profile after restart
+PASS 1 isolated profile after restart
+--- engines-escalated ---
+webkit 27.2
+PASS event and note create/reload and module navigation
+firefox 162.0
+PASS event and note create/reload and module navigation
+--- layout ---
+1440 today 929 0 Good afternoon
+AXE 1440  []
+1440 tasks 52 0 Tasks
+AXE 1440 tasks []
+1440 calendar 61 0 Calendar
+AXE 1440 calendar []
+1440 work 54 0 Work
+1440 upcoming 63 0 Upcoming
+1440 reminders 69 0 Reminders
+1440 timer 62 0 Focus Timer
+1440 care 51 0 Self-care
+1440 habits 48 0 Habits
+1440 trackers 52 0 Numeric trackers
+1440 products 48 0 Products · 0
+1440 fitness 49 0 Fitness
+1440 supplements 35 0 Supplements
+1440 groceries 64 0 Groceries
+1440 meals 49 0 Meals
+1440 recipes 34 0 Recipes
+1440 money 50 0 Money
+AXE 1440 money []
+1440 goals 91 0 Goals
+1440 notebook 39 0 Notebook
+AXE 1440 notebook []
+1440 vision 62 0 Vision board
+1440 rules 48 0 Life rules
+AXE 1440 rules []
+1440 assistant 44 0 LifeOS Assistant
+1440 settings 66 0 Settings
+AXE 1440 settings []
+1440 guide 53 0 Your first day with LifeOS
+AXE 1440 guide []
+1093 today 849 0 Good afternoon
+1093 tasks 51 0 Tasks
+1093 calendar 58 0 Calendar
+1093 work 49 0 Work
+1093 upcoming 49 0 Upcoming
+1093 reminders 50 0 Reminders
+1093 timer 52 0 Focus Timer
+1093 care 54 0 Self-care
+1093 habits 55 0 Habits
+1093 trackers 45 0 Numeric trackers
+1093 products 33 0 Products · 0
+1093 fitness 50 0 Fitness
+1093 supplements 51 0 Supplements
+1093 groceries 50 0 Groceries
+1093 meals 50 0 Meals
+1093 recipes 49 0 Recipes
+1093 money 50 0 Money
+1093 goals 40 0 Goals
+1093 notebook 65 0 Notebook
+1093 vision 40 0 Vision board
+1093 rules 49 0 Life rules
+1093 assistant 50 0 LifeOS Assistant
+1093 settings 89 0 Settings
+1093 guide 107 0 Your first day with LifeOS
+768 today 1095 0 Good afternoon
+AXE 768  []
+768 tasks 63 0 Tasks
+AXE 768 tasks []
+768 calendar 69 0 Calendar
+AXE 768 calendar []
+768 work 66 0 Work
+768 upcoming 55 0 Upcoming
+768 reminders 47 0 Reminders
+768 timer 64 0 Focus Timer
+768 care 139 0 Self-care
+768 habits 62 0 Habits
+768 trackers 73 0 Numeric trackers
+768 products 47 0 Products · 0
+768 fitness 66 0 Fitness
+768 supplements 80 0 Supplements
+768 groceries 67 0 Groceries
+768 meals 51 0 Meals
+768 recipes 49 0 Recipes
+768 money 66 0 Money
+AXE 768 money []
+768 goals 85 0 Goals
+768 notebook 83 0 Notebook
+AXE 768 notebook []
+768 vision 104 0 Vision board
+768 rules 90 0 Life rules
+AXE 768 rules []
+768 assistant 57 0 LifeOS Assistant
+768 settings 134 0 Settings
+AXE 768 settings []
+768 guide 170 0 Your first day with LifeOS
+AXE 768 guide []
+390 today 1117 0 Good afternoon
+390 tasks 54 0 Tasks
+390 calendar 47 0 Calendar
+390 work 62 0 Work
+390 upcoming 84 0 Upcoming
+390 reminders 49 0 Reminders
+390 timer 66 0 Focus Timer
+390 care 52 0 Self-care
+390 habits 48 0 Habits
+390 trackers 49 0 Numeric trackers
+390 products 49 0 Products · 0
+390 fitness 50 0 Fitness
+390 supplements 32 0 Supplements
+390 groceries 50 0 Groceries
+390 meals 50 0 Meals
+390 recipes 50 0 Recipes
+390 money 67 0 Money
+390 goals 48 0 Goals
+390 notebook 49 0 Notebook
+390 vision 57 0 Vision board
+390 rules 49 0 Life rules
+390 assistant 45 0 LifeOS Assistant
+390 settings 67 0 Settings
+390 guide 48 0 Your first day with LifeOS
+--- bench-final ---
+Restore through commit 2263 ms
+Home reload 1552 ms
+Render Tasks 143 ms
+Search 48 ms
+Save one edit 203 ms
+Next agenda week 1050 ms

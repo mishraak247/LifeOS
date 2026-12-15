@@ -1,4 +1,9 @@
 # Proposed schema v1
+
+## 1.0.0 compatibility
+
+Dexie 11 and full backup envelope 16 continue from the reviewed candidate. Readers accept envelopes 1–16. The separate emergency note format is version 1. Recover from file creates new note and image IDs in one ordinary revision-checked save. Original note IDs never select a write target. Verify any partial images before discarding the source. Recovery drafts remain local to this browser. See the final entries below for current Trash semantics.
+
 All entities: id UUID, createdAt, updatedAt. Index dates, foreign keys and normalized search fields as needed. Version Dexie migrations and test upgrades.
 
 | Store | Fields beyond common fields |

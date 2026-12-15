@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0 release candidate
+
+- Added emergency JSON recovery into a separate note, including image remapping and confirmed missing-image placeholders.
+- Kept the audio session and volume when entering and leaving the ring workspace. Added elapsed tick markings and today’s completed focus total.
+- Aligned Tasks with the main page grid, fixed repeating desktop backgrounds, improved keyboard focus and Money chart semantics, and shortened empty panels.
+- Changed offline shell downloads to the directory URL so canonical index redirects can be avoided. Added Pages headers, Windows loopback server and start command.
+- Clarified destructive data actions and disabled competing reset and replacement actions during import. See docs/release/REPORT.md for checks.
+
 ## Unreleased: Windows-first release integration
 
 - Added an easier-to-find Rules route, original movable clips and botanical Vision Board decorations, and group scale/rotation with undo/redo.

@@ -6,6 +6,8 @@ const prefix = 'lifeos-shell:' + scope + ':'
 const name = prefix + RELEASE
 const urls = new Map(FILES.map(({ path, sha256 }) => [new URL(path, scope).href, sha256]))
 const shell = new URL('index.html', scope).href
+// Static hosts can redirect index.html to the directory. Keep a stable cache key.
+const fetchFile = key => fetch(key === shell ? scope : key, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
 
 async function hash(buffer) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buffer)), b => b.toString(16).padStart(2, '0')).join('')
@@ -16,7 +18,7 @@ self.addEventListener('install', event => {
     const cache = await caches.open(name)
     try {
       for (const [url, digest] of urls) {
-        const response = await fetch(url, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
+        const response = await fetchFile(url)
         if (!response.ok || await hash(await response.clone().arrayBuffer()) !== digest) throw Error('Release file unavailable or inconsistent')
         await cache.put(url, response)
       }
@@ -45,7 +47,7 @@ self.addEventListener('fetch', event => {
     const existing = await cache.match(key)
     if (existing) return existing
     // Repair only a verified file belonging to this release, never cache user content.
-    const response = await fetch(key, { cache: 'reload', credentials: 'same-origin', redirect: 'error' })
+    const response = await fetchFile(key)
     if (!response.ok || await hash(await response.clone().arrayBuffer()) !== urls.get(key)) return new Response('LifeOS release unavailable. Reconnect and update.', { status: 503 })
     await cache.put(key, response.clone())
     return response

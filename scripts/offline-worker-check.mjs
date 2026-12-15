@@ -24,7 +24,7 @@ try {
   let offline=false, corrupt=false, claims=0, calls=0
   const requestURL = req => typeof req==='string'?req:req.url
   const caches={open:async key=>{if(!stores.has(key))stores.set(key,new Map());const store=stores.get(key);return {put:async(req,res)=>store.set(requestURL(req),res.clone()),match:async req=>store.get(requestURL(req))?.clone(),keys:async()=>[...store.keys()].map(url=>({url}))}},keys:async()=>[...stores.keys()],delete:async key=>stores.delete(key)}
-  const env={self:{registration:{scope},clients:{claim:async()=>{claims++}},addEventListener:(name,fn)=>handlers.set(name,fn)},caches,URL,Response,crypto:webcrypto,fetch:async url=>{calls++;if(offline)throw Error('Offline');const key=new URL(url).pathname.slice('/release/'.length);return new Response(corrupt&&key==='index.html'?'wrong':fixtures[key],{status: key in fixtures?200:404})}}
+  const env={self:{registration:{scope},clients:{claim:async()=>{claims++}},addEventListener:(name,fn)=>handlers.set(name,fn)},caches,URL,Response,crypto:webcrypto,fetch:async url=>{calls++;if(offline)throw Error('Offline');assert.notEqual(url,scope+'index.html');const key=new URL(url).pathname.slice('/release/'.length)||'index.html';return new Response(corrupt&&key==='index.html'?'wrong':fixtures[key],{status: key in fixtures?200:404})}}
   runInNewContext(source,env)
   const invoke=(name,args={})=>{let pending;handlers.get(name)({...args,waitUntil:p=>{pending=p},respondWith:p=>{pending=p}});return pending}
   await invoke('install')

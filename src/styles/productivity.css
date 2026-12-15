@@ -96,3 +96,28 @@ dialog.focus-display::backdrop {background:#000}
 .focus-stopwatch { justify-items: start; }
 .focus-stopwatch [role="timer"] { font-size: clamp(1.8rem, 4vw, 2.65rem); font-variant-numeric: tabular-nums; }
 .focus-stopwatch .flow { flex-wrap: wrap; }
+
+.focus-workspace-scene .focus-ring {
+  position: relative;
+  width: min(100%, 350px, 48vh);
+  padding: 18px;
+  --wash: #526567;
+}
+.focus-workspace-scene .focus-ring::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#172929 0deg 1deg, transparent 1deg 4deg);
+  mask: radial-gradient(closest-side, transparent calc(100% - 12px), black calc(100% - 11px));
+  pointer-events: none;
+}
+.focus-workspace-scene .focus-ring strong { font-weight: 440; font-size: clamp(2rem, 7vw, min(4.3rem, 9vh)); }
+.focus-tools, .focus-total { display: grid; min-width: 0; gap: 12px; }
+.focus-total { padding: 16px; border-radius: 14px; background: var(--wash); gap: 4px; }
+.focus-total strong { font-size: 1.65rem; color: var(--pine); }
+.focus-tools .ambient-controls { display: grid; grid-template-columns: minmax(0, 1fr); text-align: left; }
+.focus-tools .ambient-controls input { width: 100%; }
+@media (max-height: 440px) {
+  .focus-workspace-scene .focus-ring { width: min(100%, 230px); }
+}

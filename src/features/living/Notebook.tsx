@@ -9,6 +9,7 @@ import { NotebookPen, FolderPlus, Copy, Trash2, Star, Pin, Plus } from 'lucide-r
 import { usePlanner } from '../../app/planner'
 import { inspect, type Note } from '../../db/living'
 import { templates, makeNote } from './templates'
+import { EmergencyImport } from './EmergencyImport'
 import { Paper } from './Paper'
 export function Notebook() {
   const { state, write } = usePlanner(),
@@ -68,6 +69,13 @@ export function Notebook() {
       open(n.id)
     }
   }
+  function openCopy(id: string) {
+    filter('All notes')
+    pick('')
+    search('')
+    setDrawingMode(false)
+    open(id)
+  }
   function change(fields: Partial<Note>) {
     if (!note) return
     return write((s) => {
@@ -92,6 +100,7 @@ export function Notebook() {
     <>
       <div className="flow notebook-head">
         <h1 className="grow">Notebook</h1>
+        <EmergencyImport onSaved={openCopy} />
         <select aria-label="Note template" value={template} onChange={(e) => select(e.target.value)}>
           {Object.keys(templates).map((t) => (
             <option key={t}>{t}</option>
@@ -376,7 +385,7 @@ export function Notebook() {
               </div>
             </details>
             <div className="flow"><button className={'button '+(!drawingMode?'dark':'')} onClick={()=>setDrawingMode(false)}>Text mode</button><button className={'button '+(drawingMode?'dark':'')} onClick={()=>setDrawingMode(true)}>Drawing mode</button><button className="button" onClick={()=>{if(note.day){void write(s=>{const row=s.notes.find(n=>n.id===note.id);if(row){delete row.day;row.updated=new Date().toISOString()}})}else change({day:selectedDay})}}>{note.day?'Unlink day note':'Make it a day note'}</button>{note.day&&<Link to={'/?date='+note.day}>Day note · {note.day}</Link>}</div>
-            {drawingMode?<DrawingPad key={note.id} note={note}/>:<Paper key={note.id} note={note} onSavedCopy={id=>{filter('All notes');pick('');search('');open(id)}} />}
+            {drawingMode?<DrawingPad key={note.id} note={note}/>:<Paper key={note.id} note={note} onSavedCopy={openCopy} />}
           </section>
         )}
       </div>

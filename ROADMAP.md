@@ -1,3 +1,13 @@
+# LifeOS 1.0.0 · Local release review
+
+The current checkpoint is on release/v1.0.0 from 11bf1b6. See [release verification](docs/release/REPORT.md) and [installation and migration](docs/release/GUIDE.md). The historical milestones below describe earlier snapshots.
+
+The production build, typecheck, lint, 182 unit/database tests and 226 distinct Chromium cases passed across the run and focused retest. Two desktop-specific cases skip on narrower projects. No database schema change is required.
+
+Before public launch, verify the Windows launcher on x64, native mobile and desktop installation, screen readers and novice workflows. Confirm owner approval before deploying. Verify HTTPS, headers, preview metadata, offline updates and rollback on the intended host. Keep an independent backup before changing origins.
+
+---
+
 # Milestones (check only after verification)
 - [x] M0: scaffold, lockfile, scripts, CI, routing, tokens, responsive shell, smoke test. [Verified locally on 2026-12-14](docs/m0/REPORT.md) with 21 unit/component and 15 browser tests passing. Remote CI unrun.
 - [x] M1: DB/migrations, settings, task CRUD, date selection, dashboard progress, persistence tests. The expanded M1 directive also included task recurrence and JSON backups. [Verified locally on 2026-12-14](docs/m1/REPORT.md) with 37 unit/component tests and 30 browser runs.
