@@ -1,14 +1,13 @@
 import { Tools } from './Tools'
 import logo from '../art/stones.svg'
 import { useState } from 'react'
-import { ShoppingBag, Notebook, Heart, Sun, BookOpenCheck, Settings, Eye, Menu, ShieldCheck, X } from 'lucide-react'
+import { ShoppingBag, Notebook, Heart, Sun, BookOpenCheck, Settings, Menu, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Dialog } from './Dialog'
 
 interface Props {
   search: string
   sample: boolean
-  toggleSample: () => void
 }
 
 function Navigation({
@@ -105,7 +104,7 @@ function Navigation({
     </nav>
   )
 }
-export function Header({ search, sample, toggleSample }: Props) {
+export function Header({ search, sample }: Props) {
   const [panel, setPanel] = useState<'privacy' | 'menu' | null>(null)
   const close = () => setPanel(null)
   return (
@@ -126,10 +125,6 @@ export function Header({ search, sample, toggleSample }: Props) {
           >
             <ShieldCheck aria-hidden="true" />
             <span>Local only</span>
-          </button>
-          <button className="button sample-button" onClick={toggleSample} aria-pressed={sample} aria-label={sample ? 'Exit sample' : 'View sample'}>
-            {sample ? <X aria-hidden="true" /> : <Eye aria-hidden="true" />}
-            <span>{sample ? 'Exit sample' : 'View sample'}</span>
           </button>
           <button
             className="icon-button mobile-menu"
@@ -152,10 +147,6 @@ export function Header({ search, sample, toggleSample }: Props) {
           <p>
             LifeOS works without an account. Your planner stays in this browser. There’s no tracking or cloud
             sync.
-          </p>
-          <p>
-            “View sample” shows a read-only fictional week starting on the selected date. Exit the sample or
-            reload to clear it.
           </p>
           <p>
             Local browser data isn’t encrypted by LifeOS. Other users of this browser may see it. Clearing

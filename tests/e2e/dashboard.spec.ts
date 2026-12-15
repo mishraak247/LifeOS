@@ -87,8 +87,13 @@ test('date jump, leap day, week controls, back and today', async ({ page }) => {
 })
 
 test('sample is opt-in, consistent across routes and cleared on exit or reload', async ({ page }, info) => {
-  const preview = page.getByRole('button', { name: 'View sample' })
-  await preview.click()
+  const preview = page.getByRole('button', { name: 'Try an example week', exact: true })
+  const openPreview = async () => {
+    await page.getByRole('link', { name: 'Help, privacy & terms', exact: true }).click()
+    await preview.click()
+  }
+  await expect(page.locator('header.topbar').getByRole('button', { name: /sample|example/i })).toHaveCount(0)
+  await openPreview()
   await expect(page.getByText('50%')).toBeVisible()
   await expect(page.getByText('3 of 6 complete')).toBeVisible()
   await expect(page.getByText('Pottery class')).toBeVisible()
@@ -106,9 +111,9 @@ test('sample is opt-in, consistent across routes and cleared on exit or reload',
   await expect(page.getByText('Water the plants')).toBeVisible()
   await page.getByRole('button', { name: 'Exit sample' }).click()
   await expect(page.getByText('No items yet')).toBeVisible()
-  await preview.click()
+  await openPreview()
   await page.reload()
-  await expect(preview).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Exit sample' })).toHaveCount(0)
   await expect(page.getByText('No items yet')).toBeVisible()
   expect(await page.evaluate(async () => ({
     local: localStorage.length, session: sessionStorage.length, databases: await indexedDB.databases(),
@@ -155,7 +160,8 @@ test('loaded shell works without connectivity across daylight saving changes', a
   await expect(times.first()).toHaveAttribute('datetime', '2026-03-08')
   await expect(times.last()).toHaveAttribute('datetime', '2026-03-14')
   await page.getByRole('link', { name: /Sun, Mar 8/ }).click()
-  await page.getByRole('button', { name: 'View sample' }).click()
+  await page.getByRole('link', { name: 'Help, privacy & terms', exact: true }).click()
+  await page.getByRole('button', { name: 'Try an example week', exact: true }).click()
   await expect(page.getByText('50%')).toBeVisible()
   await expect(page.getByText('9:30 AM')).toBeVisible()
   await checkLayout(page)

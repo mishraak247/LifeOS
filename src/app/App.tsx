@@ -119,28 +119,25 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
       >
         Skip to planner
       </a>
-      <Header
-        search={selected && input ? '?date=' + date : ''}
-        sample={sample}
-        toggleSample={() => {
-          if (!sample && pathname !== '/upcoming') void navigate(relativeHome(selected ?? today, today))
-          setSampleStart(sample ? null : (selected ?? today))
-        }}
-      />
+      <Header search={selected && input ? '?date=' + date : ''} sample={sample} />
       <main className="frame" id="main" tabIndex={-1}>
         {sampleStart && (
-          <div className="sample-notice" role="status">
-            Read-only sample week
+          <div className="sample-notice">
+            <span role="status">Read-only sample week</span>
             <Link to={relativeHome(sampleStart, today)}>
               Starts {formatDate(sampleStart, { month: 'short', day: 'numeric' })}
             </Link>
+            <button type="button" className="button" onClick={() => setSampleStart(null)}>Exit sample</button>
           </div>
         )}
         {!selected ? (
           <InvalidLocation invalidDate />
         ) : (
           <RouteRecovery key={pathname}><Suspense fallback={<p className="surface panel" role="status">Opening planner view…</p>}><Routes>
-            {!sample && <Route path="/guide" element={<Guide />} />}
+            {!sample && <Route path="/guide" element={<Guide startExample={() => {
+              setSampleStart(selected)
+              void navigate(relativeHome(selected, today))
+            }} />} />}
             <Route
               path="/"
               element={
@@ -280,7 +277,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
           </div>
         )}
       </main>
-      {!sample && <footer className="frame site-footer"><Link to="/guide">Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
+      {!sample && <footer className="frame site-footer"><Link to={selected && input ? `/guide?date=${date}` : `/guide`}>Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
     </PlannerContext.Provider>
   )
 }

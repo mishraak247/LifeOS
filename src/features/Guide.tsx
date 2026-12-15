@@ -55,7 +55,7 @@ export function Welcome({ date }: { date: string }) {
     <div className="welcome surface">
       <BookOpen aria-hidden />
       <span>
-        <strong>Welcome to LifeOS</strong> · Try View sample or add your first task. Your planner lives in
+        <strong>Welcome to LifeOS</strong> · Add your first task to get started. Your planner lives in
         this browser.
       </span>
       <button type="button" className="button" onClick={() => edit({ date })}>
@@ -80,7 +80,7 @@ export function Welcome({ date }: { date: string }) {
   )
 }
 
-export function Guide() {
+export function Guide({ startExample }: { startExample: () => void }) {
   const region = new Intl.DateTimeFormat().resolvedOptions()
   return (
     <article className="guide">
@@ -97,10 +97,12 @@ export function Guide() {
           <Link className="button" to="/settings">
             Personalize LifeOS
           </Link>
+          <button type="button" className="button" onClick={startExample}>
+            Try an example week
+          </button>
         </div>
         <p>
-          Look around with View sample. Exit the read-only week to return to your planner. Use the navigation
-          menu on small screens.
+          The example week is read-only. Exit it to return to your planner. Use the navigation menu on small screens.
         </p>
         <p>
           Dates and times follow this device ({region.locale} · {region.timeZone}). In Settings you can change
