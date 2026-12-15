@@ -26,6 +26,7 @@ test('restores a completed task from Settings after reload', async ({ page }, in
   const scan = await new AxeBuilder({page}).include('#settings-trash').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()
   expect(scan.violations.map(v => v.id)).toEqual([])
   await trash.getByRole('button', { name: 'Restore Finish catalog' }).click()
+  await expect(page.getByText('Finish catalog restored.', { exact: true })).toBeVisible()
   await expect(trash).not.toContainText('Finish catalog')
   await page.goto('./#/tasks')
   await page.reload()
