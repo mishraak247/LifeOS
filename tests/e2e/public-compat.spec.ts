@@ -83,10 +83,12 @@ test('image recovery remains durable when IndexedDB rejects Blob storage',async(
   await page.evaluate(()=>{
     const original=window.createImageBitmap
     const gate=new Promise<void>(resolve=>window.addEventListener('test-release-image-decode',()=>resolve(),{once:true}))
-    window.createImageBitmap=async (...args:Parameters<typeof original>)=>{
-      await gate
-      return original.apply(window,args)
-    }
+    window.createImageBitmap=new Proxy(original,{
+      async apply(target, thisArg, args){
+        await gate
+        return Reflect.apply(target,thisArg,args)
+      },
+    })
   })
   await recovery.getByRole('button',{name:'Recover image draft'}).click()
   await expect(page.getByText('Restoring image draft…',{exact:true})).toBeVisible()
