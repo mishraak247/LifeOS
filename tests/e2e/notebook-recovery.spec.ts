@@ -44,6 +44,11 @@ test('emergency export preserves a readable image when the other encoding fails'
       return put.apply(this,args)
     }
   })
+  // Move the caret past the first image. Inserting with its node selected
+  // replaces that image; this test needs two distinct referenced assets.
+  await body.click()
+  await page.keyboard.press('Control+End')
+  await page.keyboard.insertText(' · second image')
   await page.getByLabel('Notebook image').setInputFiles('tests/fixtures/garden.png')
   await expect(body.locator('img')).toHaveCount(2)
   await expect(page.getByText(/Save failed/)).toBeVisible()
