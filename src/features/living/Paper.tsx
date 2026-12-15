@@ -37,6 +37,8 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     [recoveries, setRecoveries] = useState(() => readDrafts(note.id)),
     recovered = useRef<NoteDraft | undefined>(undefined),
     recoveredImage = useRef<NotebookDraft | undefined>(undefined),
+    recovering = useRef(false),
+    [restoring, setRestoring] = useState(false),
     [imageDrafts, setImageDrafts] = useState<NotebookDraft[]>([]),
     [recoveryReadError, setRecoveryReadError] = useState(false),
     [draftStatus, setDraftStatus] = useState(''),
@@ -293,7 +295,7 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     }
   }
   async function saveDraftCopy(row: NotebookDraft | NoteDraft) {
-    if (copyBusy.current) return
+    if (copyBusy.current || recovering.current) return
     copyBusy.current = true
     setCopying(true)
     try {
@@ -310,7 +312,7 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     } finally { copyBusy.current = false; setCopying(false) }
   }
   function restoreDraft(recovery:NoteDraft) {
-    if (!editor || status !== 'Saved') return
+    if (!editor || status !== 'Saved' || recovering.current || copyBusy.current) return
     if(JSON.stringify(readDraft(note.id,recovery.owner))!==JSON.stringify(recovery)){setError('Recovery copy changed. Reopen this note to review it.');return}
     if (JSON.stringify(note.doc)!==recovery.base || JSON.stringify(editor.getJSON())!==JSON.stringify(note.doc)) { setError('Saved note or current editor differs from the draft base. Download the draft instead.'); return }
     try {
@@ -322,7 +324,10 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     } catch { recovered.current=undefined; setError('Draft could not be restored safely.') }
   }
   async function restoreImageDraft(draft: NotebookDraft) {
-    if (!editor || status !== 'Saved') return
+    if (!editor || status !== 'Saved' || recovering.current || copyBusy.current) return
+    // The previously saved document does not describe this pending recovery.
+    recovering.current = true
+    setRestoring(true)
     try {
       const current = (await db.listNotebookDrafts(note.id)).find(row => row.owner === draft.owner)
       if (!current || current.stamp !== draft.stamp) throw Error('Recovery copy changed. Reopen the note to review it.')
@@ -347,6 +352,9 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     } catch (error) {
       recoveredImage.current = undefined
       setError(error instanceof Error ? error.message : 'Draft could not be restored safely.')
+    } finally {
+      recovering.current = false
+      setRestoring(false)
     }
   }
   async function downloadImageDraft(draft: NotebookDraft) {
@@ -413,8 +421,8 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
         {recoveries.map((draft,i)=><div key={draft.owner} className="panel">
           <p>Draft {i+1}: {previewDraft(draft)}</p>
           <div className="flow">
-            <button className="button" disabled={!editor||status!=='Saved'} onClick={()=>restoreDraft(draft)}>Recover draft</button>
-            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
+            <button className="button" disabled={!editor||restoring||status!=='Saved'} onClick={()=>restoreDraft(draft)}>Recover draft</button>
+            <button className="button" disabled={copying || restoring || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={()=>{try{downloadJSON(JSON.parse(draft.body),'LifeOS-note-draft.json')}catch{setError('Invalid recovery document.')}}}>Download draft JSON</button>
             <button className="button" onClick={()=>{if(confirm('Discard only this recovery copy?')){removeDraft(note.id,draft);setRecoveries(readDrafts(note.id).filter(d=>d.owner!==session.owner))}}}>Discard draft</button>
           </div>
@@ -422,15 +430,15 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
         {textDrafts.map((draft, i) => <div className="panel" key={'local-' + draft.owner}>
           <p>Draft {recoveries.length + i + 1}: {previewDraft(draft)}</p>
           <div className="flow">
-            <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover draft</button>
-            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
+            <button className="button" disabled={!editor || restoring || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover draft</button>
+            <button className="button" disabled={copying || restoring || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={() => void downloadImageDraft(draft)}>Download draft JSON</button>
             <button className="button" onClick={() => discardRecovery(draft)}>Discard draft</button>
           </div>
         </div>)}
       </section>}
       <div className="flow" aria-label="Notebook save and recovery">
-        <small className="grow" role="status">{status} {draftStatus}</small>
+        <small className="grow" role="status">{restoring ? 'Restoring image draft…' : status} {draftStatus}</small>
         {status !== 'Saved' && <button className="button" disabled={!editor||exporting} onClick={()=>void downloadUnsaved()}>Download unsaved changes</button>}
         {status === 'Save failed' && <button className="button" onClick={() => retrySave.current()}>Retry save</button>}
       </div>
@@ -442,8 +450,8 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
         {mediaDrafts.map((draft, i) => <div className="panel" key={draft.owner}>
           <p>Image draft {i + 1}: {previewDraft(draft)} · {draft.assets.length} staged image(s)</p>
           <div className="flow">
-            <button className="button" disabled={!editor || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover image draft</button>
-            <button className="button" disabled={copying || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
+            <button className="button" disabled={!editor || restoring || status !== 'Saved'} onClick={() => void restoreImageDraft(draft)}>Recover image draft</button>
+            <button className="button" disabled={copying || restoring || status !== 'Saved'} onClick={() => void saveDraftCopy(draft)}>Save draft as new note</button>
             <button className="button" onClick={() => void downloadImageDraft(draft)}>Download image draft</button>
             <button className="button" onClick={() => discardRecovery(draft)}>Discard image draft</button>
           </div>

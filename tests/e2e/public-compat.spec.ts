@@ -78,8 +78,22 @@ test('image recovery remains durable when IndexedDB rejects Blob storage',async(
   await page.reload()
   const recovery=page.getByRole('region',{name:'Notebook image recovery drafts'})
   await expect(recovery).toContainText('1 staged image')
+  // Hold image decode while recovering to ensure the old save status cannot
+  // be shown as if the requested recovery were already persisted.
+  await page.evaluate(()=>{
+    const original=window.createImageBitmap
+    const gate=new Promise<void>(resolve=>window.addEventListener('test-release-image-decode',()=>resolve(),{once:true}))
+    window.createImageBitmap=async (...args:Parameters<typeof original>)=>{
+      await gate
+      return original.apply(window,args)
+    }
+  })
   await recovery.getByRole('button',{name:'Recover image draft'}).click()
+  await expect(page.getByText('Restoring image draft…',{exact:true})).toBeVisible()
+  await expect(page.getByText('Saved',{exact:true})).not.toBeVisible()
+  await page.evaluate(()=>window.dispatchEvent(new Event('test-release-image-decode')))
   await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  await expect(recovery).toHaveCount(0)
   await page.reload()
   await expect(body.locator('img')).toBeVisible()
   expect(await body.locator('img').evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth})).toBeGreaterThan(0)
