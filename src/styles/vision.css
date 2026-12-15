@@ -63,3 +63,7 @@
   .vision-canvas-top { padding-block: 3px; }
   .vision-viewport { padding: 12px; }
 }
+.vision-decoration-menu > summary { list-style: none; }
+.vision-decoration-menu > summary::-webkit-details-marker { display: none; }
+.vision-decoration-menu[open] { width: 100%; }
+.vision-decoration-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding: 8px; }

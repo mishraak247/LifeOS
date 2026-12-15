@@ -1,7 +1,8 @@
+import { checkOccurrenceTrash } from './trash-occurrence'
 import { retentionMs, unexpiredTrash } from './trash-lifecycle'
 import { productivity, emptyProductivity, reminderSchema } from './productivity'
-import { health, emptyHealth } from './health'
-import { goals } from './goals'
+import { health, emptyHealth, workoutSessionSchema } from './health'
+import { goals, goalSchema } from './goals'
 import { vision, checkVision } from './vision'
 import { money, checkMoney } from './money'
 import { checkLiving, emptyLiving, living, references } from './living'
@@ -36,12 +37,21 @@ export const preferences = z.strictObject({
   hidden: widgetList,
   collapsed: widgetList,
   widgetOrder: widgetList.refine((list) => list.length === widgets.length).optional(),
+  pomodoroMinutes: z.strictObject({
+    Focus: z.int().min(1).max(240),
+    'Short break': z.int().min(1).max(240),
+    'Long break': z.int().min(1).max(240),
+  }).optional(),
+  stopwatch: z.strictObject({
+    elapsedMs: z.int().nonnegative(),
+    startedAt: z.int().nonnegative().nullable(),
+  }).optional(),
 })
 export type Settings = z.infer<typeof preferences>
 export const defaults: Settings = {
   name: '',
   theme: 'System',
-  accent: 'Sage',
+  accent: 'Orange',
   weekStart: 'Monday',
   clock: 'Automatic',
   format: 'Local',
@@ -149,6 +159,8 @@ const eventSchema = z
     repeat: z.enum(frequencies),
     until: optionalDate,
     excluded: z.array(date).max(5000).refine(unique),
+    trashExclusions: z.array(z.strictObject({ origin: date, entryId: z.uuid() })).max(5000)
+      .refine(rows => unique(rows.map(row => row.origin)) && unique(rows.map(row => row.entryId))).optional(),
   })
   .refine(
     (e) =>
@@ -233,7 +245,21 @@ const trashPayload = z.discriminatedUnion('kind', [
   notebookFolderPayload,
   z.strictObject({kind:z.literal('reminder'), reminder:reminderSchema}),
   z.strictObject({kind:z.literal('event'), event:eventSchema}),
+  z.strictObject({ kind: z.literal('event-occurrence'), eventId: z.uuid(), origin: date, title: label,
+    schedule: z.strictObject({ date, end: date, time, finish: time, repeat: z.enum(frequencies), until: optionalDate }) }),
   z.strictObject({kind:z.literal('vision-board'), board:vision.visionBoards.element}),
+  z.strictObject({kind:z.literal('meal'), meal:living.meals.element}),
+  z.strictObject({kind:z.literal('product'), product, items:living.items.element.array().max(2000), habits:habit.array().max(2000)}),
+  z.strictObject({kind:z.literal('recipe'), recipe:living.recipes.element, meals:living.meals.element.array().max(2000), items:living.items.element.array().max(2000)}),
+  z.strictObject({kind:z.literal('goal'), goal:goalSchema}),
+  z.strictObject({kind:z.literal('workout-session'), session:workoutSessionSchema}),
+  z.strictObject({ kind: z.literal('money-entry'), entry: money.moneyEntries.element,
+    occurrence: z.strictObject({ start: date, monthly: z.boolean(), due: date }).optional() })
+    .refine(row => row.occurrence
+      ? Boolean(row.entry.billId && row.entry.billMonth) && row.entry.kind === 'expense'
+      : row.entry.billId === undefined && row.entry.billMonth === undefined),
+  z.strictObject({ kind: z.literal('money-bill'), bill: money.moneyBills.element }),
+  z.strictObject({ kind: z.literal('money-budget'), budget: money.moneyBudgets.element }),
 ])
 const trashRecord = z.strictObject({
   id: z.uuid(), deletedAt: z.int().nonnegative(), expiresAt: z.int().nonnegative(), payload: trashPayload,
@@ -319,6 +345,7 @@ function relations(state: Planner) {
       managed.add(id)
     }
   }
+  checkOccurrenceTrash(state)
   checkMoney(state)
   checkVision(state)
   const products = new Set(state.products.map((p) => p.id))
@@ -396,13 +423,20 @@ export function checked(s: Planner, previous?: Planner) {
 export function unexpiredPlanner(s: Planner, now = Date.now()): Planner {
   const trash = unexpiredTrash(s.trash, now)
   if (trash === s.trash) return s
+  const expiredIds = new Set(s.trash.filter(row => row.expiresAt <= now && row.payload.kind === 'event-occurrence').map(row => row.id))
+  const events = expiredIds.size ? s.events.map(event => {
+    if (!event.trashExclusions?.some(marker => expiredIds.has(marker.entryId))) return event
+    const next: Appointment = { ...event, trashExclusions: event.trashExclusions.filter(marker => !expiredIds.has(marker.entryId)) }
+    if (!next.trashExclusions?.length) delete next.trashExclusions
+    return next
+  }) : s.events
   const deleted = new Set<string>()
   for (const { payload, expiresAt } of s.trash) if (expiresAt <= now) {
     if (payload.kind === 'notebook-note') deleted.add(payload.noteId)
     if (payload.kind === 'notebook-folder') for (const link of payload.notes) deleted.add(link.noteId)
   }
-  if (!deleted.size && !s.trash.some(row=>row.expiresAt<=now && row.payload.kind==='vision-board')) return { ...s, trash }
-  const result = { ...s, trash, notes: s.notes.filter(n => !n.trash || !deleted.has(n.id)) }
+  if (!deleted.size && !s.trash.some(row=>row.expiresAt<=now && (row.payload.kind==='vision-board'||row.payload.kind==='recipe'||row.payload.kind==='product'))) return { ...s, trash, events }
+  const result = { ...s, trash, events, notes: s.notes.filter(n => !n.trash || !deleted.has(n.id)) }
   const needed = references(result)
   return { ...result, assets: result.assets.filter(asset => needed.has(asset.id)) }
 }
@@ -410,14 +444,14 @@ export async function exportPlanner(s: Planner) {
   const state = unexpiredPlanner(validate(s))
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 14, planner: { ...state, assets } })
+  const text = JSON.stringify({ version: 16, planner: { ...state, assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
   const validated = unexpiredPlanner(validate(state))
   if (validated.assets.length) throw Error('Use exportPlanner for media.')
-  const data = JSON.stringify({ version: 14, planner: validated })
+  const data = JSON.stringify({ version: 16, planner: validated })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -425,7 +459,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16)]),
       planner: z.unknown(),
     })
     .parse(
@@ -487,5 +521,12 @@ export function parseBackup(text: string) {
   if (root.version < 13 && (data.visionBoards.some(b=>b.groups!==undefined) || data.trash.some(({payload:p})=>p.kind==='vision-board'&&p.board.groups!==undefined)))
     throw Error('Vision Board groups require backup version 13.')
   if (root.version < 14 && data.settings.widgetOrder !== undefined) throw Error('Dashboard widget ordering requires backup version 14.')
+  if (root.version < 15 && (data.settings.pomodoroMinutes !== undefined || data.settings.stopwatch !== undefined ||
+      data.advancedTrackers.some(t => t.kind === 'Choice') || data.supplements.some(s => s.refills !== undefined) ||
+      data.trash.some(row => ['event-occurrence', 'money-entry', 'money-bill', 'money-budget'].includes(row.payload.kind)))) {
+    throw Error('Updated Focus, Health, Calendar and Money records require backup version 15.')
+  }
+  if (root.version < 16 && data.trash.some(row => ['goal', 'workout-session', 'meal', 'recipe', 'product'].includes(row.payload.kind)))
+    throw Error('Goal, workout, food and product Trash require backup version 16.')
   return unexpiredPlanner(data)
 }

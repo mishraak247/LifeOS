@@ -14,7 +14,7 @@ export const sections = [
   { label: 'Money, bills and budgets', keys: ['moneyEntries', 'moneyBills', 'moneyBudgets'] },
   { label: 'Vision boards', keys: ['visionBoards'] },
   { label: 'Goals', keys: ['goals'] },
-  { label: 'Numeric trackers', keys: ['advancedTrackers'] },
+  { label: 'Trackers', keys: ['advancedTrackers'] },
   { label: 'Supplements and stock', keys: ['supplements'] },
   { label: 'Fitness plans and sessions', keys: ['workoutPlans', 'workoutSessions'] },
   { label: 'Focus history and timer', keys: ['focusRuns'] },
@@ -35,6 +35,12 @@ function canonicalRecord(row: unknown) {
     return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
   })
 }
+function withoutOccurrenceMarkers<T extends Planner[Table][number]>(row: T): T {
+  if (!('trashExclusions' in row)) return row
+  const copy = { ...row }
+  delete copy.trashExclusions
+  return copy
+}
 async function identicalBlob(a: Blob, b: Blob) {
   if (a === b) return true
   if (a.size !== b.size || a.type !== b.type) return false
@@ -54,11 +60,12 @@ export async function planMerge(base: Planner, incoming: Planner, selected: read
     for (const key of section.keys) {
       const rows: (Planner[Table][number])[] = [...base[key]]
       const map = new Map(rows.map((r) => [identity(key, r), r]))
-      for (const row of incoming[key]) {
+      for (const input of incoming[key]) {
+        const row = key === 'events' ? withoutOccurrenceMarkers(input) : input
         if (key === 'notes' && managed.has(identity(key, row))) { skipped++; continue }
         const id = identity(key, row), existing = map.get(id)
         if (existing) {
-          if (canonicalRecord(existing) !== canonicalRecord(row)) throw Error(`Conflict in ${key}: ${id}. No records changed. Deselect that section or use full replacement after a backup.`)
+          if (canonicalRecord(key === 'events' ? withoutOccurrenceMarkers(existing) : existing) !== canonicalRecord(row)) throw Error(`Conflict in ${key}: ${id}. No records changed. Deselect that section or use full replacement after a backup.`)
           skipped++
         } else { rows.push(row); map.set(id, row); added++ }
       }

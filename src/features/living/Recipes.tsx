@@ -1,3 +1,4 @@
+import { moveToTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BookOpen, Star, Copy, Plus, Trash2 } from 'lucide-react'
@@ -299,15 +300,8 @@ function RecipeCard({ r, edit }: { r: Recipe; edit: () => void }) {
           className="icon-button"
           aria-label="Delete recipe"
           onClick={() => {
-            if (confirm('Delete recipe? Meals and groceries will keep their names and amounts.'))
-              void write((s) => {
-                unlinkIngredients(
-                  s,
-                  r.ingredients.map((x) => x.id),
-                )
-                s.recipes = s.recipes.filter((x) => x.id !== r.id)
-                for (const m of s.meals) if (m.recipeId === r.id) delete m.recipeId
-              })
+            if (confirm('Move recipe to Trash? Meals and groceries keep their names and amounts. Unchanged links can be recovered with the recipe.'))
+              void write(s => moveToTrash(s,{kind:'recipe',id:r.id},crypto.randomUUID()))
           }}
         >
           <Trash2 />

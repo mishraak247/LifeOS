@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test'
+
+test('a quick expense can be recovered from Money Trash with its amount intact', async ({ page }) => {
+  await page.goto('./#/money?date=2026-12-15')
+  const quick = page.getByRole('form', { name: 'Quick expense' })
+  await quick.getByRole('textbox', { name: /Amount/ }).fill('25.50')
+  await quick.getByLabel('What for?').fill('Synthetic expense')
+  await quick.getByRole('button', {name:'Add expense'}).click()
+  await expect(quick.getByText('Expense saved locally.')).toBeVisible()
+  const row = page.locator('.money-row').filter({hasText:'Synthetic expense'})
+  await expect(row).toContainText(/25\.50/)
+  await row.getByRole('button',{name:'Delete',exact:true}).click()
+  await page.getByRole('dialog',{name:'Confirm deletion'}).getByRole('button',{name:'Delete record'}).click()
+  await expect(page.getByText('Record moved to Trash.',{exact:true})).toBeVisible()
+  await page.goto('./#/settings')
+  const trash = page.getByRole('region', {name:'Recently deleted Money records'})
+  await trash.getByRole('button',{name:'Restore Synthetic expense'}).click()
+  await expect(page.getByText('Synthetic expense restored.',{exact:true})).toBeVisible()
+  await page.goto('./#/money?date=2026-12-15')
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText(/25\.50/)
+})

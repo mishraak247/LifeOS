@@ -90,3 +90,9 @@ dialog.focus-display::backdrop {background:#000}
   from { opacity: 0; }
   to { opacity: 1; }
 }
+.focus-presets { width: 100%; text-align: left; }
+.focus-presets summary { cursor: pointer; padding-block: 5px; }
+.focus-presets form { margin-block: 12px; }
+.focus-stopwatch { justify-items: start; }
+.focus-stopwatch [role="timer"] { font-size: clamp(1.8rem, 4vw, 2.65rem); font-variant-numeric: tabular-nums; }
+.focus-stopwatch .flow { flex-wrap: wrap; }

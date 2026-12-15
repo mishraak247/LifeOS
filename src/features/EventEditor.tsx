@@ -1,3 +1,4 @@
+import { pruneExpiredEventOccurrences, sameEventSchedule } from '../db/trash-occurrence'
 import { moveToTrash } from '../db/trash'
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
@@ -52,16 +53,24 @@ export function EventEditor({ date, item, close }: { date: string; item?: Appoin
     }
     if (
       await write((d) => {
+        pruneExpiredEventOccurrences(d, event.id)
         const index = d.events.findIndex((e) => e.id === event.id)
         if (mode === 'move') moveEvent(d, event.id, date, target)
         else if (mode === 'delete') {
           if (single) {
-            const row=d.events[index]
-            if (!row || row.excluded.includes(date)) throw Error('This occurrence is no longer available.')
-            row.excluded.push(date)
+            moveToTrash(d, { kind: 'event-occurrence', id: event.id, origin: date }, crypto.randomUUID())
           } else moveToTrash(d,{kind:'event',id:event.id},crypto.randomUUID())
         } else {
           const updated = { ...event, until: event.repeat === 'none' ? '' : event.until }
+          const current = d.events[index]
+          if (item && !current) throw Error('This event no longer exists.')
+          if (current?.trashExclusions?.length && !sameEventSchedule(current, updated))
+            throw Error('Restore or permanently remove deleted occurrences before changing this series’ schedule.')
+          if (current) {
+            updated.excluded = [...current.excluded]
+            if (current.trashExclusions) updated.trashExclusions = current.trashExclusions
+            else delete updated.trashExclusions
+          }
           if (
             item &&
             event.excluded.length &&
@@ -90,7 +99,7 @@ export function EventEditor({ date, item, close }: { date: string; item?: Appoin
     >
       {mode === 'delete' ? (
         <>
-          <p>Move “{event.title}” to Trash for 30 days?{series && " Removing only this occurrence cannot be undone from Trash."}</p>
+          <p>Move “{event.title}” to Trash for 30 days?{series && " Both a single occurrence and the whole series can be restored from Trash."}</p>
           <div className="actions">
             <button className="button" onClick={() => choose('edit')}>
               Cancel

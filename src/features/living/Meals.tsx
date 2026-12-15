@@ -1,3 +1,4 @@
+import { moveToTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
@@ -320,10 +321,8 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
                 className="text-button danger"
                 onClick={async () => {
                   if (
-                    confirm('Delete meal?') &&
-                    (await write((s) => {
-                      s.meals = s.meals.filter((m) => m.id !== meal.id)
-                    }))
+                    confirm('Move this meal to Trash?') &&
+                    (await write(s => moveToTrash(s,{kind:'meal',id:meal.id},crypto.randomUUID())))
                   )
                     close()
                 }}

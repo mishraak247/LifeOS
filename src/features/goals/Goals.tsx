@@ -1,3 +1,4 @@
+import { moveToTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { usePlanner } from '../../app/planner'
@@ -17,14 +18,14 @@ function GoalEditor({ initial, close }: { initial: Goal; close: () => void }) {
     setBusy(true)
     const ok = await write(d => {
       if (existing && !d.goals.some(x => x.id === g.id)) throw Error('This goal no longer exists.')
-      if (remove) d.goals = d.goals.filter(x => x.id !== g.id)
+      if (remove) moveToTrash(d, { kind: 'goal', id: g.id }, crypto.randomUUID())
       else if (existing) d.goals = d.goals.map(x => x.id === g.id ? g : x)
       else d.goals.push(g)
     })
     if (ok) close(); else setBusy(false)
   }
   return <Dialog title={confirm ? 'Delete goal?' : existing ? 'Edit goal' : 'New goal'} onDismiss={close}>
-    {confirm ? <><p>Remove this goal and its milestones? Linked tasks and habits will remain.</p><div className="actions"><button className="button" onClick={() => ask(false)}>Cancel</button><button className="button dark" disabled={busy} onClick={() => void save(true)}>Confirm deletion</button></div></> : <form className="editor" onSubmit={e => { e.preventDefault(); void save() }}>
+    {confirm ? <><p>Move this goal and its milestones to Trash for 30 days? Linked tasks and habits will remain.</p><div className="actions"><button className="button" onClick={() => ask(false)}>Cancel</button><button className="button dark" disabled={busy} onClick={() => void save(true)}>Confirm deletion</button></div></> : <form className="editor" onSubmit={e => { e.preventDefault(); void save() }}>
       <label className="wide">Goal name<input required maxLength={160} value={g.title} onChange={e => patch({title:e.target.value})}/></label>
       <label>Category<input maxLength={40} value={g.category} onChange={e => patch({category:e.target.value})}/></label>
       <label>Status<select value={g.status} onChange={e => patch({status:e.target.value as Goal['status']})}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label>

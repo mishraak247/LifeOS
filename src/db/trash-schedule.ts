@@ -19,6 +19,7 @@ export function restoreReminder(state: Planner,{reminder}:ReminderTrashPayload) 
 export function captureEvent(state: Planner, id: string): EventTrashPayload {
   const row=state.events.find(r=>r.id===id)
   if(!row) throw Error('This event no longer exists.')
+  if (row.trashExclusions?.length) throw Error('Restore or permanently remove this series’ deleted occurrences in Settings before deleting the series.')
   const event=cloneEvent(row)
   state.events=state.events.filter(r=>r.id!==id)
   return {kind:'event',event}

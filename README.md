@@ -1,10 +1,10 @@
-# LifeOS · M6 source checkpoint
+# LifeOS
 
 LifeOS is an MIT-licensed personal planner. Your tasks, checklists, preferences and completion history stay in IndexedDB in your browser. There is no account, cloud sync or telemetry.
 
 ![Desktop dashboard with a daily plan](docs/m3/today-desktop.png)
 
-## Run this source checkpoint
+## Run from source
 
 This archive does not contain a verified production build. Historical screenshots and reports in `docs/m0`–`docs/m3` describe earlier checkpoints, not the current application. Install Node.js >=24.15.0, then run from the repository root:
 
@@ -13,9 +13,9 @@ npm ci
 npm run dev
 ```
 
-For production verification, install the Playwright browser binaries (`npx playwright install`), then run `npm run check`. Only serve the newly generated `dist/` after these checks pass. Use the same origin and browser profile to access existing IndexedDB data. Back up the previous planner before upgrading. M6 adds opt-in offline installation (not yet browser-verified). Use Settings → Offline & installation → Prepare offline / check for updates in the production build on HTTPS or localhost. Wait for Offline ready; this caches the app, not your data. Updates may require closing all LifeOS tabs. Keep a separate backup.
+For production verification, install Chromium for Playwright (`npx playwright install chromium`), then run `npm run check`. See the [static deployment runbook](docs/deployment/laptop-release.md) for deploying the tested `dist/` files. Use the same origin and browser profile to access your existing data. Back up the old planner before upgrading or changing addresses.
 
-All M3.1–M6 additions await full integration verification. See [M6 report](docs/m6/REPORT.md) and DEVELOPMENT_STATE.md. No current production build is included.
+Prepare offline use from **Settings → Offline & installation** in a production build served over HTTPS or localhost. Wait for **Offline ready**. Offline installation caches the app; it does not back up or sync your records. The historical milestone documents describe earlier builds, not the latest QA results.
 
 ## Day and Health
 

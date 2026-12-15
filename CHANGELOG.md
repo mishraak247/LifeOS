@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased: Windows-first release integration
+
+- Added an easier-to-find Rules route, original movable clips and botanical Vision Board decorations, and group scale/rotation with undo/redo.
+- Refined laptop Settings colors and cards. Data export and restore are separate panels; there are no account or billing features.
+- Added durable Pomodoro presets and stopwatch, optional choice-based trackers, recorded supplement refill history, and weekly fitness activity.
+- Added occurrence-level Calendar recovery, and 30-day Trash for Money records, goals, workout sessions, meals, recipes, and products. Restore never overwrites a conflicting live record.
+- Fixed creating a note before its new folder selection was committed. Full portable backups now use envelope v16 and retain supported unexpired Trash.
+
+
 ## Unreleased: laptop interface and safe editing
 
 - Added laptop-focused panel and header styling, keyboard-reorderable Today widgets, and inline quick expenses.

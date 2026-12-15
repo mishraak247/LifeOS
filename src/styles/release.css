@@ -46,14 +46,28 @@
 
 /* Laptop polish: shared stone surfaces and control rhythm, without changing navigation or stored data. */
 @media (min-width: 1000px) {
-  :root { --radius: 20px; }
+  :root { --radius: 24px; }
   :root:not([data-dark='true']) {
-    --canvas: #f2ede6;
-    --surface: #fcf9f4;
-    --border: #dfd6cb;
-    --wash: #eee7de;
-    background: linear-gradient(155deg, #f9f5ef 0%, #eee7de 64%, #e8dfd5 100%) fixed;
+    --canvas: #d9cfc6;
+    --surface: #faf7f3;
+    --stone-panel: #e8e1da;
+    --ink: #2a241f;
+    --muted: #51443a;
+    --border: #cbbeb2;
+    --wash: #eee6dd;
+    background: radial-gradient(ellipse at 77% 2%, #eee5dd, transparent 55%),
+      linear-gradient(155deg, #e2d9d2, #c8bdb4 78%, #c2b6ad) fixed;
   }
+  :root:not([data-dark='true']) :is(.settings .panel, .settings-nav, .health-card, .money-hero, .money-panel, .vision-boardbar, .vision-toolbar) {
+    background: var(--stone-panel);
+    border-color: #fffaf4;
+  }
+  :root:not([data-dark='true']) .theme-option { background: var(--surface); }
+  :root:not([data-dark='true']) .theme-option[aria-pressed='true'] { outline-color: var(--ink); }
+  :root:not([data-dark='true']) .theme-swatch { background: #dad1c8; }
+  :root:not([data-dark='true']) .theme-dark { background: #26201d; }
+  :root:not([data-dark='true']) .theme-system { background: linear-gradient(90deg,#dad1c8 50%,#26201d 50%); }
+  :root:not([data-dark='true']) .theme-by-the-sun { background: linear-gradient(115deg,#e79d59,#dda1a0,#26201d); }
   .topbar { background: color-mix(in srgb, var(--surface) 65%, transparent); }
   .header-inner .groups {
     background: var(--surface);
@@ -80,7 +94,7 @@
   .day-card .empty { min-height: 0; padding: 15px 18px 20px; }
   .day-card .empty img { width: auto; height: 75px; }
   .money-unit { white-space: nowrap; }
-  .settings-layout { grid-template-columns: minmax(175px, 23%) minmax(0, 1fr); }
+  .settings-layout { grid-template-columns: minmax(175px, 25%) minmax(0, 1fr); }
   .settings-content .panel { padding: clamp(20px, 2.3vw, 32px); }
   .theme-option { border-radius: 18px; }
   .theme-swatch { height: 74px; border-radius: 12px; }

@@ -37,7 +37,16 @@ export function toggleSupplement(s:Supplement,date:string) {
   if(s.stock<s.quantity)throw Error('Insufficient recorded stock. Update inventory first.')
   s.stock-=s.quantity;s.logs.push({date,quantity:s.quantity})
 }
-export function refill(s:Supplement,quantity:number) { if(!Number.isInteger(quantity)||quantity<=0||s.stock+quantity>1000000)throw Error('Enter a valid whole-number refill quantity.');s.stock+=quantity }
+export function refill(s: Supplement, quantity: number, date: string) {
+  if (!parseDay(date)) throw Error('Choose a valid refill date.')
+  if (!Number.isInteger(quantity) || quantity <= 0 || s.stock + quantity > 1000000)
+    throw Error('Enter a valid whole-number refill quantity.')
+  const history = s.refills ?? []
+  if (history.length >= 20000) throw Error('Refill history is full.')
+  const stockAfter = s.stock + quantity
+  s.stock = stockAfter
+  s.refills = [...history, { date, quantity, stockAfter }]
+}
 export function startWorkout(p:WorkoutPlan,date:string):WorkoutSession {
   if(!parseDay(date)||p.archived)throw Error('Choose an active plan and valid date.')
   return {id:crypto.randomUUID(),planId:p.id,title:p.title,date,notes:'',exercises:p.exercises.map(e=>({id:e.id,title:e.title,sets:Array.from({length:e.sets},()=>({reps:e.reps,weight:e.weight,minutes:e.minutes,done:false}))}))}

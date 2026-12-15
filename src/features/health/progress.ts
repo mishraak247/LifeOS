@@ -1,3 +1,4 @@
+import { isNumericTracker } from '../../db/health'
 import type { Planner } from '../../db/schema'
 import type { CheckItem, ProgressCategory } from '../home/day'
 import { supplementScheduled, trackerCountsOn, trackerDay, workoutProgress } from './domain'
@@ -6,7 +7,7 @@ import { supplementScheduled, trackerCountsOn, trackerDay, workoutProgress } fro
 // New trackers count from their selected start date; actual historical logs always count.
 export function healthProgressItems(state: Planner, date: string): (CheckItem & { category: ProgressCategory })[] {
   return [
-    ...state.advancedTrackers.filter(t => trackerCountsOn(t, date)).map(t => {
+    ...state.advancedTrackers.filter(isNumericTracker).filter(t => trackerCountsOn(t, date)).map(t => {
       const log = trackerDay(t, date)
       return { title: t.title, category: 'Trackers' as const, completed: log.value >= log.target }
     }),

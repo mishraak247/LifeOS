@@ -138,3 +138,12 @@ Multiple meal records may share a date and normalized slot. Each dish retains it
 ## Reminder, event and Vision Board Trash (portable JSON v12)
 
 Reminders and complete Calendar events or series may be restored without altering their dates, original IDs, snooze/check history or existing occurrence exclusions. Single-date removals are still exclusions, not recoverable Trash entries. Whole Vision Boards retain their original layers and image references while in Trash. An image stays in storage while any active or trashed board or other live record still uses it. Expiry does not remove shared images. Older backups remain readable; v12 supports these new record types.
+
+
+## Laptop release integration (portable JSON v16)
+
+The schema still uses Dexie 11. Version 15 introduces Pomodoro presets and a timestamp-backed stopwatch, opt-in daily choice records, refill history, Calendar occurrence ownership markers, and Money Trash. Version 16 introduces Trash records for goals, workout sessions, meals, recipes, and products. Older versions remain readable; do not open updated browser data in an older build.
+
+A removed Calendar occurrence carries the precise series ID, origin date, ownership marker and schedule fingerprint. Restoring it never removes exclusions made by a move or an earlier import. Expiry forgets the recovery marker but retains the date exclusion. Full restore preserves markers and their entries; selective import retains the exclusions without transferring Trash and never overwrites local ownership.
+
+Reinstating a recorded payment preserves its exact amount and actual payment date, and only succeeds if the original bill occurrence still matches and is unpaid. Restore preserves surviving product and recipe relationships only when safe. Photo references on live and recoverable records keep their blobs until the last owning reference is removed. Embedded edits such as trimming individual Vision Board layers use their editor's undo rather than item Trash.

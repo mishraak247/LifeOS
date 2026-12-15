@@ -107,7 +107,7 @@ export function references(s: Planner) {
       .map((p) => p.photo)
       .filter(Boolean)
       .concat(s.notes.flatMap((n) => inspect(n.doc).images), s.settings.avatar ? [s.settings.avatar] : [], s.visionBoards.flatMap(b => b.layers.flatMap(l => l.asset ? [l.asset] : [])),
-        s.trash.flatMap(({payload:p}) => p.kind === 'vision-board' ? p.board.layers.flatMap(l=>l.asset?[l.asset]:[]) : [])),
+        s.trash.flatMap(({payload:p}) => p.kind === 'vision-board' ? p.board.layers.flatMap(l=>l.asset?[l.asset]:[]) : p.kind === 'recipe' && p.recipe.photo ? [p.recipe.photo] : p.kind === 'product' && p.product.photo ? [p.product.photo] : [])),
   )
 }
 function ids(rows: { id: string }[]) {

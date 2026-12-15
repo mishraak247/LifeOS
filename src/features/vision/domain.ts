@@ -85,3 +85,37 @@ export function copySelection(target: Board, source: Board, ids: readonly string
   const groups=(source.groups??[]).filter(g=>g.layerIds.every(id=>selected.has(id))).map(g=>({id:crypto.randomUUID(),layerIds:g.layerIds.map(id=>layerMap.get(id)!)}))
   return pruneGroups({...target,layers:[...target.layers,...copies],groups:[...(target.groups??[]),...groups]})
 }
+
+function rotateVector(x:number,y:number,degrees:number){
+  const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
+  return {x:x*c-y*s,y:x*s+y*c}
+}
+function corners(l:Layer){
+  return [[0,0],[l.width,0],[0,l.height],[l.width,l.height]].map(([x,y])=>{
+    const q=rotateVector(x!,y!,l.rotation)
+    return {x:l.x+q.x,y:l.y+q.y}
+  })
+}
+/** Transform exactly one persistent group about the center of its rendered bounds. */
+export function transformGroup(board:Board, groupId:string, scale:number, degrees:number):Board {
+  if(!Number.isFinite(scale)||scale<.1||scale>10||!Number.isFinite(degrees)||Math.abs(degrees)>360)throw Error('Invalid group transform.')
+  const group=board.groups?.find(g=>g.id===groupId)
+  if(!group)throw Error('Select a saved group first.')
+  if(scale===1&&angle(degrees)===0)return board
+  const ids=new Set(group.layerIds),members=board.layers.filter(l=>ids.has(l.id))
+  if(members.length!==ids.size||members.length<2)throw Error('This group is incomplete.')
+  const ext=members.flatMap(corners),xs=ext.map(p=>p.x),ys=ext.map(p=>p.y)
+  const cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2
+  const layers=board.layers.map(l=>{
+    if(!ids.has(l.id))return l
+    const anchor=rotateVector((l.x-cx)*scale,(l.y-cy)*scale,degrees)
+    const next={...l,x:Math.round(cx+anchor.x),y:Math.round(cy+anchor.y),width:Math.round(l.width*scale),height:Math.round(l.height*scale),rotation:angle(l.rotation+degrees)}
+    if(next.width<24||next.height<24)throw Error('This would make an object too small. Try a smaller adjustment.')
+    if(next.x<0||next.x>BOARD_WIDTH-20||next.y<0||next.y>BOARD_HEIGHT-20||next.width>BOARD_WIDTH||next.height>BOARD_HEIGHT||
+      corners(next).some(p=>p.x < -1e-8||p.y < -1e-8||p.x > BOARD_WIDTH+1e-8||p.y > BOARD_HEIGHT+1e-8)){
+      throw Error('This transform would put part of the group outside the canvas. Move the group inward or shrink it first.')
+    }
+    return next
+  })
+  return {...board,layers}
+}

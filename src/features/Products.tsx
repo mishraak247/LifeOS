@@ -1,3 +1,4 @@
+import { moveToTrash } from '../db/trash'
 import { useState } from 'react'
 import { usePlanner } from '../app/planner'
 import { Dialog } from '../components/Dialog'
@@ -168,15 +169,8 @@ export function Products() {
               className="danger text-button"
               onClick={async () => {
                 if (
-                  window.confirm('Delete product and unlink it from routines?') &&
-                  (await write((d) => {
-                    d.products = d.products.filter((p) => p.id !== item.id)
-                    for (const i of d.items) if (i.productId === item.id) delete i.productId
-                    for (const h of d.habits)
-                      if (h.stepLinks) h.stepLinks = h.stepLinks.filter((x) => x.product !== item.id)
-                    for (const h of d.habits)
-                      if (h.products) h.products = h.products.filter((id) => id !== item.id)
-                  }))
+                  window.confirm('Move product to Trash? Groceries and routines stay in place; unchanged links can be recovered.') &&
+                  (await write(d=>moveToTrash(d,{kind:'product',id:item.id},crypto.randomUUID())))
                 )
                   close()
               }}

@@ -1,7 +1,7 @@
 import { Tools } from './Tools'
 import logo from '../art/stones.svg'
 import { useState } from 'react'
-import { ShoppingBag, Notebook, Heart, Sun, Settings, Eye, Menu, ShieldCheck, X } from 'lucide-react'
+import { ShoppingBag, Notebook, Heart, Sun, BookOpenCheck, Settings, Eye, Menu, ShieldCheck, X } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Dialog } from './Dialog'
 
@@ -23,7 +23,8 @@ function Navigation({
   const { pathname } = useLocation()
   const health = ['/care', '/habits', '/trackers', '/products', '/fitness', '/supplements'].includes(pathname)
   const home = ['/groceries', '/meals', '/recipes', '/money', '/goals'].includes(pathname)
-  const notes = ['/notebook', '/vision', '/rules', '/assistant'].includes(pathname)
+  const rules = pathname === '/rules'
+  const notes = ['/notebook', '/vision', '/assistant'].includes(pathname)
   const day = [
     ['/', 'Today'],
     ['/tasks', 'Tasks'],
@@ -45,7 +46,7 @@ function Navigation({
     <nav aria-label="Planner">
       {!sample && (
         <div className="groups">
-          <Link className={!health && !home && !notes ? 'chosen' : ''} onClick={onSelect} to={'/' + search}>
+          <Link className={!health && !home && !notes && !rules ? 'chosen' : ''} onClick={onSelect} to={'/' + search}>
             <Sun aria-hidden />
             Day
           </Link>
@@ -61,9 +62,13 @@ function Navigation({
             <Notebook aria-hidden />
             Notes
           </Link>
+          <NavLink className={rules ? 'chosen' : ''} to={'/rules' + search} onClick={onSelect} end>
+            <BookOpenCheck aria-hidden />
+            Rules
+          </NavLink>
         </div>
       )}
-      <div className="subnav">
+      {!rules && <div className="subnav">
         {(sample
           ? day.filter(([url]) => url === '/' || url === '/upcoming')
           : health
@@ -77,14 +82,14 @@ function Navigation({
                   ['/goals', 'Goals'],
                 ] as const)
               : notes
-                ? ([['/notebook', 'Notebook'], ['/vision', 'Vision board'], ['/rules', 'Rules'], ['/assistant', 'Assistant']] as const)
+                ? ([['/notebook', 'Notebook'], ['/vision', 'Vision board'], ['/assistant', 'Assistant']] as const)
                 : day
         ).map(([url, title]) => (
           <NavLink key={url} to={url + search} end onClick={onSelect}>
             {title}
           </NavLink>
         ))}
-      </div>
+      </div>}
       {!sample && (
         <NavLink
           className="settings-link"

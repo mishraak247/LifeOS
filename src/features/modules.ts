@@ -25,7 +25,8 @@ export function calendarDay(s: Planner, key: string) {
   return items.sort((a, b) => a.time.localeCompare(b.time))
 }
 export function moveEvent(s: Planner, id: string, origin: string, target: string) {
-  const e = s.events.find((e) => e.id === id)!
+  const e = s.events.find((e) => e.id === id)
+  if (!e || !occurs(e, origin) || e.excluded.includes(origin)) throw Error('This occurrence is no longer available.')
   if (target === origin) return
   const end = shift(target, distance(e.date, e.end))
   if (e.repeat === 'none') {
@@ -36,7 +37,9 @@ export function moveEvent(s: Planner, id: string, origin: string, target: string
   if (occurs(e, target) && !e.excluded.includes(target))
     throw Error('An occurrence already starts on that day.')
   e.excluded.push(origin)
-  s.events.push({ ...e, id: crypto.randomUUID(), date: target, end, excluded: [], repeat: 'none', until: '' })
+  const moved: Appointment = { ...e, id: crypto.randomUUID(), date: target, end, excluded: [], repeat: 'none', until: '' }
+  delete moved.trashExclusions
+  s.events.push(moved)
 }
 export function moveCard(s: Planner, row: Row, column: string) {
   const t = s.tasks.find((t) => t.id === row.task.id)!

@@ -3,7 +3,7 @@ import { unexpiredTrash } from '../../db/trash-lifecycle'
 import { deleteNoteDraft } from './draft'
 import { DrawingPad } from '../productivity/DrawingPad'
 import { dayKey, parseDay } from '../../lib/date'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { NotebookPen, FolderPlus, Copy, Trash2, Star, Pin, Plus } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
@@ -20,6 +20,9 @@ export function Notebook() {
     [template, select] = useState('Blank note'),
     [limit, show] = useState(50),
     [drawingMode, setDrawingMode] = useState(false)
+  const [creatingFolder, setCreatingFolder] = useState(false)
+  const folderCreation = useRef(false)
+  const [folderMessage, setFolderMessage] = useState('')
   const date = params.get('date')
   const selectedDay = date && parseDay(date) ? date : dayKey(new Date())
   const trash = mode === 'Trash'
@@ -94,7 +97,7 @@ export function Notebook() {
             <option key={t}>{t}</option>
           ))}
         </select>
-        <button className="button dark" onClick={() => void add(makeNote(template, folder || undefined))}>
+        <button className="button dark" disabled={creatingFolder} onClick={() => { if (!folderCreation.current) void add(makeNote(template, folder || undefined)) }}>
           <Plus />
           New note
         </button>
@@ -128,22 +131,25 @@ export function Notebook() {
             <button
               className="icon-button"
               aria-label="New folder"
+              disabled={creatingFolder}
               onClick={async () => {
+                if (folderCreation.current) return
                 const title = prompt(folder ? 'Subfolder in ' + path(folder) : 'Folder name')?.trim()
                 if (!title) return
                 const key = crypto.randomUUID()
-                if (
-                  await write((s) => {
-                    s.folders.push({
-                      id: key,
-                      title,
-                      parent: folder || undefined,
-                    })
-                  })
-                ) {
-                  pick(key)
-                  filter('All notes')
-                  reset()
+                folderCreation.current = true
+                setCreatingFolder(true)
+                try {
+                  if (await write((s) => {
+                    s.folders.push({ id: key, title, parent: folder || undefined })
+                  })) {
+                    pick(key)
+                    filter('All notes')
+                    reset()
+                  }
+                } finally {
+                  folderCreation.current = false
+                  setCreatingFolder(false)
                 }
               }}
             >
@@ -187,6 +193,7 @@ export function Notebook() {
                   ) {
                     pick('')
                     reset()
+                    setFolderMessage('Folder moved to Trash.')
                   }
                 }}
               >
@@ -194,6 +201,7 @@ export function Notebook() {
               </button>
             </div>
           )}
+          {folderMessage && <p className="hint" role="status">{folderMessage}</p>}
           <small>
             {rows.length} {rows.length === 1 ? 'note' : 'notes'}
           </small>

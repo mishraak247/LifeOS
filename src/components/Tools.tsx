@@ -80,7 +80,7 @@ export function Tools({ search, finish }: { search: string; finish?: () => void 
           ...state.moneyBills.map(b=>({name:b.title,kind:'Bill',path:'/money?date='+b.start,extra:b.category+' '+b.member+' '+b.currency})),
           ...state.principles.map(r=>({name:r.title,kind:'Rule',path:'/rules',extra:r.category+' '+r.description})),
           ...state.reminders.map(r=>({name:r.title,kind:'Reminder',path:'/reminders?date='+r.date,extra:r.notes})),
-          ...state.advancedTrackers.map(t=>({name:t.title,kind:'Numeric tracker',path:'/trackers',extra:t.unit})),
+          ...state.advancedTrackers.map(t=>({name:t.title,kind:t.kind==='Choice'?'Choice tracker':'Numeric tracker',path:'/trackers',extra:t.kind==='Choice'?t.options.join(' · '):t.unit})),
           ...state.supplements.map(t=>({name:t.title,kind:'Supplement',path:'/supplements',extra:t.notes})),
           ...state.workoutPlans.map(t=>({name:t.title,kind:'Workout',path:'/fitness',extra:t.notes})),
           ...state.goals.map(g => ({ name: g.title, kind: 'Goal', path: '/goals?goal=' + g.id, extra: [g.category,g.description,...g.milestones.map(m=>m.title)].join(' ') })),

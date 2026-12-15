@@ -7,7 +7,7 @@ it('round-trips a custom widget order without changing visibility or disclosure'
   state.settings.hidden = ['care']
   state.settings.collapsed = ['tasks']
   const text = serialize(state)
-  expect(JSON.parse(text).version).toBe(14)
+  expect(JSON.parse(text).version).toBe(16)
   expect(parseBackup(text).settings).toEqual(state.settings)
 })
 

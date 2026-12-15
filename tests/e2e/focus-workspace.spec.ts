@@ -8,7 +8,7 @@ test('ring workspace shares pause, task selection and a single completed timer s
   await page.getByRole('button',{name:'Save task'}).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('./#/timer')
-  await page.getByLabel('Minutes').fill('1')
+  await page.getByLabel('Minutes',{exact:true}).fill('1')
   const open=page.getByRole('button',{name:'Open focus workspace'})
   await open.click()
   const modal=page.getByRole('dialog',{name:'Focus workspace'})

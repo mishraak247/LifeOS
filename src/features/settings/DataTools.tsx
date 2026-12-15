@@ -71,7 +71,7 @@ export function DataTools() {
         setMerging(data)
       } else setPending(data)
     } catch {
-      setError('Cannot import this backup. Choose a valid LifeOS v1–v9 JSON file or original LifeOS portable ZIP. No changes made.')
+      setError('Cannot import this backup. Choose a valid LifeOS JSON file or original LifeOS portable ZIP. No changes made.')
     } finally { setBusy(false) }
   }
   function closeMerge() {
@@ -117,50 +117,62 @@ export function DataTools() {
     }
   }
   return (
-    <section className="surface panel">
-      <h2>Local data</h2>
-      <small>
-        {state.assets.length} images ·{' '}
-        {(state.assets.reduce((n, a) => n + a.blob.size, 0) / 1048576).toFixed(2)} MiB stored locally
-      </small>
-      <p className="hint">
-        Full backups include saved records, local images and unexpired Trash, including notes and their images. They do not include temporary Notebook recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
-        browser data.
-      </p>
-      <div className="data-actions">
-        <button className="button" onClick={backup}>
-          <Download aria-hidden />
-          Export JSON
-        </button>
-        <input
-          hidden
-          ref={file}
-          type="file"
-          accept="application/json,.json,application/zip,.zip"
-          aria-label="Choose backup"
-          onChange={(e) => {
-            const source = e.target.files?.[0]
-            e.target.value = ''
-            if (source) void read(source)
-          }}
-        />
-        <button className="button" disabled={busy} onClick={() => { importMode.current = 'replace'; file.current?.click() }}>
-          <Upload aria-hidden />
-          Import JSON
-        </button>
-        <button className="button" disabled={busy} onClick={() => { importMode.current = 'replace'; file.current?.click() }}>Restore ZIP</button>
-        <button className="button" disabled={busy} onClick={() => { importMode.current = 'merge'; file.current?.click() }}>Selective import</button>
-        <button className="text-button danger" onClick={() => setPending('reset')}>
-          Reset local data
-        </button>
+    <section className="data-settings-block" aria-label="Local data">
+      <div className="data-settings-grid">
+        <section className="surface panel">
+          <h2>Export</h2>
+          <small>
+            {state.assets.length} images ·{' '}
+            {(state.assets.reduce((n, a) => n + a.blob.size, 0) / 1048576).toFixed(2)} MiB stored locally
+          </small>
+          <p className="hint">
+            Full backups include saved records, local images and unexpired Trash, including notes and their images. They do not include temporary Notebook recovery drafts. Full restore or reset clears recovery drafts. JSON files are unencrypted. Keep a copy before clearing
+            browser data.
+          </p>
+          <div className="data-actions">
+            <button className="button" onClick={backup}>
+              <Download aria-hidden />
+              Export JSON
+            </button>
+            <label>CSV table <select value={table} onChange={(e) => setTable(e.target.value as typeof table)}>{tables.map((t) => <option key={t}>{t}</option>)}</select></label>
+            <button className="button" onClick={() => download(new Blob([csvTable(state, table)], { type: 'text/csv;charset=utf-8' }), 'LifeOS-' + table + '.csv')}>Export CSV</button>
+            <button className="button" onClick={() => download(new Blob([notebookMarkdown(state)], { type: 'text/markdown;charset=utf-8' }), 'LifeOS-notebook.md')}>Notebook as Markdown</button>
+            <button className="button" disabled={exporting} onClick={() => void zip()}>{exporting ? 'Preparing ZIP…' : 'Export complete ZIP'}</button>
+          </div>
+          <p className="hint">ZIP includes the complete JSON backup, images, Markdown and a checksum manifest. Markdown is for reading; some formatting is simplified.</p>
+        </section>
+        <section className="surface panel">
+          <h2>Import a LifeOS backup</h2>
+          <p className="hint">Restore a complete backup, or choose specific sections to bring into this planner. Use a full restore to carry Trash entries.</p>
+          <div className="data-actions">
+            <input
+              hidden
+              ref={file}
+              type="file"
+              accept="application/json,.json,application/zip,.zip"
+              aria-label="Choose backup"
+              onChange={(e) => {
+                const source = e.target.files?.[0]
+                e.target.value = ''
+                if (source) void read(source)
+              }}
+            />
+            <button className="button" disabled={busy} onClick={() => { importMode.current = 'replace'; file.current?.click() }}>
+              <Upload aria-hidden />
+              Import JSON
+            </button>
+            <button className="button" disabled={busy} onClick={() => { importMode.current = 'replace'; file.current?.click() }}>Restore ZIP</button>
+            <button className="button" disabled={busy} onClick={() => { importMode.current = 'merge'; file.current?.click() }}>Selective import</button>
+          </div>
+          <ol className="data-import-steps" aria-label="Selective import steps">
+            <li><strong>Choose a file</strong><small>Upload a LifeOS JSON or original LifeOS ZIP.</small></li>
+            <li><strong>Check the backup</strong><small>LifeOS validates the file before showing its sections.</small></li>
+            <li><strong>Choose what to move</strong><small>Review sections, duplicates and conflicts.</small></li>
+            <li><strong>Confirm the import</strong><small>See what was added or unchanged.</small></li>
+          </ol>
+          <button className="text-button danger" onClick={() => setPending('reset')}>Reset local data</button>
+        </section>
       </div>
-      <div className="data-actions">
-        <label>CSV table <select value={table} onChange={(e) => setTable(e.target.value as typeof table)}>{tables.map((t) => <option key={t}>{t}</option>)}</select></label>
-        <button className="button" onClick={() => download(new Blob([csvTable(state, table)], { type: 'text/csv;charset=utf-8' }), 'LifeOS-' + table + '.csv')}>Export CSV</button>
-        <button className="button" onClick={() => download(new Blob([notebookMarkdown(state)], { type: 'text/markdown;charset=utf-8' }), 'LifeOS-notebook.md')}>Notebook as Markdown</button>
-        <button className="button" disabled={exporting} onClick={() => void zip()}>{exporting ? 'Preparing ZIP…' : 'Export complete ZIP'}</button>
-      </div>
-      <p className="hint">ZIP contains the complete JSON backup, extracted local images, Markdown and a checksum manifest. Restore ZIP accepts LifeOS-generated uncompressed ZIP backups and checks all manifest entries before reading the canonical JSON. Selective import keeps local preferences and rejects conflicting records. Markdown is a readable export; some rich formatting is lossy and its image paths refer to the ZIP assets folder.</p>
       <p role="status">{message}</p>
       {merging && (
         <Dialog title="Selective import" onDismiss={() => { if (!busy) closeMerge() }}>

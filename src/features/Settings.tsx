@@ -22,6 +22,7 @@ export function Settings() {
   const { state, write, setError } = usePlanner()
   const { settings } = state
   const [saved, setSaved] = useState(false)
+  const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('profile')
   const [widgetOrder, setWidgetOrder] = useState<DashboardWidget[]>(settings.widgetOrder ?? [...widgets])
   const [orderStatus, setOrderStatus] = useState('')
   const orderFocus = useRef<HTMLButtonElement>(null)
@@ -83,7 +84,8 @@ export function Settings() {
       <h1>Settings</h1>
       <div className="settings-layout">
         <nav className="surface settings-nav" aria-label="Settings sections">
-          {sections.map(([id, title, Icon]) => <button key={id} type="button" onClick={() => {
+          {sections.map(([id, title, Icon]) => <button key={id} type="button" aria-current={activeSection === id ? 'location' : undefined} onClick={() => {
+            setActiveSection(id)
             const section = document.getElementById('settings-' + id)
             const heading = section?.querySelector('h2')
             if (heading instanceof HTMLElement) {
@@ -99,7 +101,16 @@ export function Settings() {
             const values = new FormData(e.currentTarget)
             const result = preferences.safeParse({ ...settings, widgetOrder: widgetOrder.every((w, i) => w === widgets[i]) ? undefined : widgetOrder, ...Object.fromEntries(Object.keys(fields).map((key) => [key, values.get(key)])), name: values.get('name'), theme, accent, textSize: size, dayStart: values.get('dayStart'), nightStart: values.get('nightStart'), reduced: values.has('reduced'), hidden: widgets.filter((w) => !values.has(w)) })
             if (!result.success || values.get('dayStart') === values.get('nightStart')) { setError('Check your settings and choose different day and night start times.'); return }
-            if (await write((d) => { d.settings = result.data })) setSaved(true)
+            if (await write((d) => {
+              const { stopwatch, pomodoroMinutes } = d.settings
+              d.settings = {
+                ...result.data,
+                ...(stopwatch ? { stopwatch } : {}),
+                ...(pomodoroMinutes ? { pomodoroMinutes } : {}),
+              }
+              if (!stopwatch) delete d.settings.stopwatch
+              if (!pomodoroMinutes) delete d.settings.pomodoroMinutes
+            })) setSaved(true)
           }}>
             <section id="settings-profile" className="surface panel editor">
               <h2 className="wide">Profile</h2>

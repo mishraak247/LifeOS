@@ -3,7 +3,7 @@ import { usePlanner } from '../../app/planner'
 import { permanentlyRemove, restoreTrash, trashTitle } from '../../db/trash'
 import { unexpiredTrash } from '../../db/trash-lifecycle'
 
-const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item', project: 'Project', 'notebook-note': 'Notebook note', 'notebook-folder': 'Notebook folder', reminder: 'Reminder', event: 'Calendar event', 'vision-board': 'Vision Board' }
+const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item', project: 'Project', 'notebook-note': 'Notebook note', 'notebook-folder': 'Notebook folder', reminder: 'Reminder', event: 'Calendar event', 'event-occurrence': 'Calendar occurrence', 'vision-board': 'Vision Board', 'money-entry': 'Money transaction', 'money-bill': 'Bill', 'money-budget': 'Budget', meal: 'Meal', recipe: 'Recipe', product: 'Product', goal: 'Goal', 'workout-session': 'Workout session' }
 export function PlannerTrash() {
   const { state, write } = usePlanner()
   const [, refresh] = useState(0)
@@ -19,7 +19,9 @@ export function PlannerTrash() {
   const rows = unexpiredTrash(state.trash).toSorted((a, b) => b.deletedAt - a.deletedAt)
   const basic = rows.filter(row => ['task','grocery-list','grocery-item'].includes(row.payload.kind))
   const linked = rows.filter(row => ['project','notebook-note','notebook-folder'].includes(row.payload.kind))
-  const other=rows.filter(row=>!basic.includes(row)&&!linked.includes(row))
+  const money=rows.filter(row=>row.payload.kind.startsWith('money-'))
+  const planning=rows.filter(row=>['meal','recipe','product','goal','workout-session'].includes(row.payload.kind))
+  const other=rows.filter(row=>!basic.includes(row)&&!linked.includes(row)&&!money.includes(row)&&!planning.includes(row))
   const render = (entries: typeof rows) => (
     entries.length === 0 ? <p>No entries.</p> : <ul className="settings-trash-list">
       {entries.map(row => {
@@ -39,6 +41,8 @@ export function PlannerTrash() {
     <p className="hint">Recently deleted items can be restored for 30 days. Linked records must still be available.</p>
     <section aria-label="Recently deleted tasks and groceries"><h3>Tasks and groceries</h3>{render(basic)}</section>
     <section aria-label="Recently deleted projects and Notebook records"><h3>Projects and Notebook</h3>{render(linked)}</section>
+    <section aria-label="Recently deleted meals, recipes, products, goals and workouts"><h3>Meals, recipes, products, goals and workouts</h3>{render(planning)}</section>
+    <section aria-label="Recently deleted Money records"><h3>Money</h3>{render(money)}</section>
     <section aria-label="Recently deleted calendar, reminders and boards"><h3>Calendar, reminders and boards</h3>{render(other)}</section>
   </>
 }
