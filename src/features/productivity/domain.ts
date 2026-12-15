@@ -1,3 +1,4 @@
+import { dayKey } from '../../lib/date'
 import type { Drawing, FocusRun, Point, Reminder, Stroke } from '../../db/productivity'
 export const emptyDrawing = (): Drawing => ({paper:'Blank',strokes:[]})
 export function activeFocus(runs: readonly FocusRun[]) { return runs.find(r=>r.status==='Running'||r.status==='Paused') }
@@ -31,6 +32,18 @@ export function reminderDue(r: Reminder) {
   const [y,m,d]=r.date.split('-').map(Number),[h,min]=r.time.split(':').map(Number)
   const local=new Date(0);local.setFullYear(y!,m!-1,d!);local.setHours(h!,min!,0,0)
   return Math.max(local.getTime(),r.snoozedUntil??0)
+}
+/** Open reminders belong to the effective local due day, not their original day. */
+export function reminderDay(r: Reminder) {
+  return dayKey(new Date(reminderDue(r)))
+}
+export function reminderClock(r: Reminder) {
+  const date = new Date(reminderDue(r))
+  return String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+}
+export function remindersForDay(reminders: readonly Reminder[], day: string) {
+  return reminders.filter(r => r.completedAt === null && reminderDay(r) === day)
+    .toSorted((a, b) => reminderDue(a) - reminderDue(b))
 }
 export function snoozeReminder(r: Reminder, now: number, minutes: number) {
   if(r.completedAt!==null||!Number.isInteger(minutes)||minutes<1||minutes>1440)throw Error('Cannot snooze this reminder.')

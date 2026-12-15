@@ -6,6 +6,7 @@ import { dayKey, formatDate, offsetDay, weekOf, supportedDate, parseDay } from '
 import { scheduled, type Appointment } from '../db/schema'
 import { calendarDay, moveEvent, checkHabit } from './modules'
 import { rowsFor, prettyTime, toggle } from './tasks/domain'
+import { reminderClock, remindersForDay } from './productivity/domain'
 import { EventEditor } from './EventEditor'
 
 export function Calendar({ selected, today }: { selected: Date; today: Date }) {
@@ -15,7 +16,8 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
   const [query, search] = useState(''),
     [category, filter] = useState('')
   const [tasks, showTasks] = useState(true),
-    [care, showCare] = useState(true)
+    [care, showCare] = useState(true),
+    [reminders, showReminders] = useState(true)
   const [editor, open] = useState<{ date: string; item?: Appointment } | null>(() =>
     params.has('new') ? { date: dayKey(selected) } : null,
   )
@@ -54,6 +56,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
           events,
           marked:
             state.goals.some(g => g.status === 'Active' && g.deadline === date) ||
+            remindersForDay(state.reminders, date).length ||
             state.lists.some((l) => l.date === date && !l.archived) ||
             events.length ||
             rowsFor(state, date).length ||
@@ -136,6 +139,10 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
           <input type="checkbox" checked={care} onChange={() => showCare(!care)} />
           Care
         </label>
+        <label className="choice">
+          <input type="checkbox" checked={reminders} onChange={() => showReminders(!reminders)} />
+          Reminders
+        </label>
       </div>
       <div className="cal-layout">
         <aside>
@@ -191,6 +198,8 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
             const deadlines = state.projects.filter(
               (p) => p.status !== 'Archived' && p.deadline === date && matches(p.title),
             )
+            const goals = state.goals.filter(g => g.status === 'Active' && g.deadline === date && matches(g.title))
+            const alerts = reminders ? remindersForDay(state.reminders, date).filter(r => matches(r.title, r.notes)) : []
             return (
               <section
                 key={date}
@@ -254,7 +263,12 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                     )}
                   </button>
                 ))}
-                {state.goals.filter(g => g.status === 'Active' && g.deadline === date && matches(g.title)).map(g => (
+                {alerts.map(r => (
+                  <Link key={r.id} className="cal-row" to={'/reminders?date=' + date + '&reminder=' + r.id}>
+                    {prettyTime(reminderClock(r), state.settings)} · Reminder · {r.title}
+                  </Link>
+                ))}
+                {goals.map(g => (
                   <Link className="cal-row" key={g.id} to={'/goals?goal=' + g.id}>Goal due · {g.title}</Link>
                 ))}
                 {deadlines.map((p) => (
@@ -290,6 +304,8 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                   !visible.length &&
                   !routines.length &&
                   !deadlines.length &&
+                  !goals.length &&
+                  !alerts.length &&
                   view !== 'Month' && <small>Open day</small>}
               </section>
             )

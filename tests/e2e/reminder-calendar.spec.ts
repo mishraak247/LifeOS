@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test'
+
+test('calendar and Today follow a cross-midnight snooze', async ({page}) => {
+  await page.goto('./#/reminders?date=2099-12-15')
+  await page.getByRole('button', {name:'New reminder'}).click()
+  await page.getByRole('dialog').getByLabel('Title').fill('Midnight review')
+  await page.getByRole('dialog').getByLabel('Time').fill('23:55')
+  await page.getByRole('button', {name:'Save reminder'}).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('button', {name:'Snooze 10 min'}).click()
+  await expect(page.getByText('Reminder saved locally.', {exact:true})).toBeVisible()
+  await page.goto('./#/calendar?date=2099-12-15')
+  await page.getByRole('button', {name:'Day', exact:true}).click()
+  await expect(page.getByText('Midnight review')).toHaveCount(0)
+  await page.getByLabel('Calendar date').fill('2099-12-16')
+  await expect(page.getByRole('link', {name:/Reminder · Midnight review/})).toBeVisible()
+  await expect(page.locator('[data-date="2099-12-16"]').getByText('Open day')).toHaveCount(0)
+  await page.getByRole('checkbox', {name:'Reminders', exact:true}).uncheck()
+  await expect(page.getByText('Midnight review')).toHaveCount(0)
+  await page.goto('./#/?date=2099-12-16')
+  await expect(page.getByRole('link', {name:/Midnight review/})).toBeVisible()
+})

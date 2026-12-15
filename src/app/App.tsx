@@ -30,7 +30,8 @@ import { dayKey, formatDate, parseDay, relativeHome } from '../lib/date'
 import { useClock } from '../lib/useClock'
 import { PlannerDB } from '../db/repository'
 import { blank, type Planner } from '../db/schema'
-import { plannerDays } from '../features/tasks/domain'
+import { reminderClock, remindersForDay } from '../features/productivity/domain'
+import { plannerDays, prettyTime } from '../features/tasks/domain'
 import { Tasks } from '../features/tasks/Tasks'
 import { Editor } from '../features/tasks/Editor'
 import { Settings } from '../features/Settings'
@@ -81,6 +82,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
     }
   }, [pathname, search, edit, navigate, date])
   const planFor = useMemo(() => sampleStart ? sampleWeek(sampleStart) : plannerDays(state), [sampleStart, state])
+  const dayReminders = remindersForDay(state.reminders, date)
   const title = selected ? (titles[pathname] ?? 'Page not found') : 'Date unavailable'
   useEffect(() => {
     document.title = 'LifeOS · ' + title
@@ -159,7 +161,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
                       </div>
                     )}
                   {!sample && <HealthOverview date={date} />}
-                  {!sample && (state.notes.some(n=>n.day===date&&!n.trash)||state.reminders.some(r=>r.date===date&&r.completedAt===null)) && <section className="surface panel flow"><h2>Day notes &amp; reminders</h2>{state.notes.filter(n=>n.day===date&&!n.trash).map(n=><Link key={n.id} to={'/notebook?note='+n.id+'&date='+date}>{n.title||'Untitled note'}</Link>)}{state.reminders.filter(r=>r.date===date&&r.completedAt===null).map(r=><Link key={r.id} to={'/reminders?date='+date}>{r.time} · {r.title}</Link>)}</section>}
+                  {!sample && (state.notes.some(n=>n.day===date&&!n.trash)||dayReminders.length > 0) && <section className="surface panel flow"><h2>Day notes &amp; reminders</h2>{state.notes.filter(n=>n.day===date&&!n.trash).map(n=><Link key={n.id} to={'/notebook?note='+n.id+'&date='+date}>{n.title||'Untitled note'}</Link>)}{dayReminders.map(r=><Link key={r.id} to={'/reminders?date='+date+'&reminder='+r.id}>{prettyTime(reminderClock(r), state.settings)} · {r.title}</Link>)}</section>}
                   <DayCards plan={planFor(selected)} selected={selected} today={today} />
                   {!sample && <Link className="button" to={'/assistant?date='+date}>Plan with LifeOS Assistant</Link>}
                   {!state.settings.hidden.includes('upcoming') && (
