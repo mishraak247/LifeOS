@@ -11,6 +11,7 @@ test('creates a board, edits and undoes a layer, and reloads saved state',async(
   await expect(page.locator('.vision-layers')).toContainText('A small step today')
   await page.getByRole('button',{name:'Redo',exact:true}).click()
   await expect(page.locator('.vision-canvas')).toContainText('My future')
+  await expect(page.getByText('Saved locally.',{exact:true})).toBeVisible()
   await page.reload();await expect(page.locator('.vision-canvas')).toContainText('My future')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0)
 })

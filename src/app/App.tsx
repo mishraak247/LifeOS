@@ -237,7 +237,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
                 <Route path="/meals" element={<Meals key={search} selected={selected} />} />
                 <Route path="/recipes" element={<Recipes key={search} />} />
                 <Route path="/notebook" element={<Notebook key={search} />} />
-                <Route path="/vision" element={<VisionBoard key={search} />} />
+                <Route path="/vision" element={<VisionBoard />} />
                 <Route path="/products" element={<Products />} />
               </>
             )}
