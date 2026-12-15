@@ -35,3 +35,50 @@ test('copying a stale recovery draft with an image preserves the newer original 
   await expect(recovery).toContainText('Unfinished image draft')
   await page.screenshot({path:info.outputPath('original-and-recovered-copy.png'),fullPage:true})
 })
+
+
+test('stale draft retains a previously saved photo after another tab removes it', async ({page,context})=>{
+  const body=page.getByRole('textbox',{name:'Note body'})
+  await page.goto('./#/notebook')
+  await page.getByRole('button',{name:'New note',exact:true}).click()
+  await body.fill('Canonical photo note')
+  await page.getByLabel('Notebook image').setInputFiles('tests/fixtures/garden.png')
+  await expect(body.locator('img')).toHaveCount(1)
+  await expect(page.getByText('Saved',{exact:true})).toBeVisible()
+  const other=await context.newPage()
+  try {
+    await other.goto(page.url())
+    const otherBody=other.getByRole('textbox',{name:'Note body'})
+    await expect(otherBody.locator('img')).toHaveCount(1)
+    await page.evaluate(()=>{
+      const put=IDBObjectStore.prototype.put
+      IDBObjectStore.prototype.put=function(...args:Parameters<typeof put>){
+        if(this.name==='settings')throw new DOMException('Synthetic save failure','QuotaExceededError')
+        return put.apply(this,args)
+      }
+    })
+    await body.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.insertText(' retained draft words')
+    await expect(body.locator('img')).toHaveCount(1)
+    await expect(page.getByText(/Save failed.*Local recovery copy with images available/)).toBeVisible()
+    await otherBody.fill('Newer note without photo')
+    await expect(otherBody.locator('img')).toHaveCount(0)
+    await expect(other.getByText('Saved',{exact:true})).toBeVisible()
+    await page.reload()
+    await expect(body).toHaveText('Newer note without photo')
+    await expect(body.locator('img')).toHaveCount(0)
+    const recovery=page.getByRole('region',{name:'Notebook image recovery drafts'})
+    await expect(recovery).toContainText('retained draft words')
+    await recovery.getByRole('button',{name:'Save draft as new note'}).click()
+    await expect(page.getByRole('textbox',{name:'Note title'})).toHaveValue(/recovered copy/)
+    await expect(body).toContainText('retained draft words')
+    await expect(body.locator('img')).toHaveCount(1)
+    expect(await body.locator('img').evaluate(async(img:HTMLImageElement)=>{await img.decode();return img.naturalWidth})).toBeGreaterThan(0)
+    await page.reload()
+    await page.getByRole('button',{name:/Newer note without photo/}).click()
+    await expect(body).toHaveText('Newer note without photo')
+    await expect(body.locator('img')).toHaveCount(0)
+    await expect(recovery).toContainText('retained draft words')
+  } finally { await other.close() }
+})

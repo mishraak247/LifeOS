@@ -54,7 +54,6 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
     version: 0,
     owner: crypto.randomUUID(),
     base: JSON.stringify(note.doc),
-    savedImages: new Set(state.assets.map(a=>a.id)),
   }))
   useEffect(() => {
     let active = true
@@ -100,9 +99,12 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
       const stage = ++stageSequence
       const unavailable = 'Latest recovery copy unavailable. Download unsaved changes before closing.'
       try {
-        const ids = checkDocument(doc).images.filter(id => !session.savedImages.has(id))
+        // Keep a self-contained draft even if another tab later removes a
+        // canonical image and the planner prunes its now-unreferenced asset.
+        // Existing per-draft and total staging limits still apply.
+        const ids = [...new Set(checkDocument(doc).images)]
         const entry = { owner: session.owner, base: session.base, body: JSON.stringify(doc) }
-        const assets = [...new Set(ids)].map(id => session.media.get(id))
+        const assets = ids.map(id => session.media.get(id))
         if (!assets.every(asset => asset !== undefined)) { setDraftStatus(unavailable); return }
         const snapshot = { ...entry, noteId: session.note.id, stamp: crypto.randomUUID(), assets }
         imageJournal = snapshot
@@ -147,7 +149,6 @@ export function Paper({ note, onSavedCopy }: { note: Note; onSavedCopy: (id: str
           if (!ok && !pending) pending = doc
           if (ok) {
             session.base=JSON.stringify(doc)
-            for (const id of checkDocument(doc).images) session.savedImages.add(id)
             discardStaged(savedImage)
             if(imageJournal === savedImage) imageJournal = undefined
             if(recoveredImage.current?.body === JSON.stringify(doc)) {
