@@ -45,15 +45,26 @@ function GoalEditor({ initial, close }: { initial: Goal; close: () => void }) {
 export function Goals({ selected }: {selected:Date}) {
   const {state,write}=usePlanner(), [params]=useSearchParams()
   const [filter,setFilter]=useState('All'),[query,setQuery]=useState(''),[editor,setEditor]=useState<Goal|null>(null)
+  const [milestoneSave, setMilestoneSave] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  async function saveMilestone(goalId: string, milestoneId: string, done: boolean) {
+    setMilestoneSave('saving')
+    const ok = await write(d => {
+      const target = d.goals.find(g => g.id === goalId)?.milestones.find(m => m.id === milestoneId)
+      if (!target) throw Error('This milestone no longer exists.')
+      target.done = done
+    })
+    setMilestoneSave(ok ? 'saved' : 'failed')
+  }
   const focus=params.get('goal')
   const visible=state.goals.filter(g=>(filter==='All'||g.status===filter)&&(!focus||g.id===focus)&&`${g.title} ${g.category} ${g.description}`.toLowerCase().includes(query.trim().toLowerCase()))
   const active=state.goals.filter(g=>g.status==='Active').length, complete=state.goals.filter(g=>g.status==='Completed').length
   return <section className="goals-page"><div className="page-title"><div><h1>Goals</h1><p className="hint">Make room for what matters most.</p></div><button className="button dark" onClick={()=>setEditor(newGoal(dayKey(selected)))}>+ New goal</button></div>
     <div className="surface panel goal-summary"><div><small>Active goals</small><strong>{active}</strong></div><div><small>Completed goals</small><strong>{complete}</strong></div><div><small>Milestones reached</small><strong>{state.goals.reduce((n,g)=>n+progress(g).done,0)}</strong></div></div>
     <div className="bar goal-filters"><div className="switches">{['All',...statuses].map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{s}</button>)}</div><input type="search" aria-label="Search goals" placeholder="Search goals" value={query} onChange={e=>setQuery(e.target.value)}/>{focus&&<Link className="button" to="/goals">All goals</Link>}</div>
+    <p role="status" className="hint">{milestoneSave==='saving'?'Saving milestone…':milestoneSave==='saved'?'Milestone saved locally.':milestoneSave==='failed'?'Milestone was not saved.':''}</p>
     {!visible.length&&<div className="surface empty"><p>No matching goals. Add a goal or change the filter.</p></div>}
     <div className="tiles goal-grid">{visible.map(g=>{const p=progress(g);return <article className="surface panel goal-card" key={g.id}><div className="line"><span className="badge Sage">{g.category||'Personal'}</span><small>{g.status}</small></div><h2>{g.title}</h2><p>{g.description}</p><small>{g.deadline?'Target: '+g.deadline:'No deadline'}</small><div className="line"><strong className="goal-percent">{p.percent}%</strong><small>{p.done} of {p.total} milestones</small></div><progress value={p.percent} max={100} aria-label={`${g.title} progress`}/>
-    <ul className="goal-milestones">{g.milestones.map(m=><li key={m.id}><label className="choice"><input type="checkbox" checked={m.done} onChange={e=>{const done=e.target.checked;void write(d=>{const target=d.goals.find(x=>x.id===g.id)?.milestones.find(x=>x.id===m.id);if(target)target.done=done})}}/><span className={m.done?'strike':''}>{m.title}</span></label>{m.date&&<small>{m.date}</small>}</li>)}</ul>
+    <ul className="goal-milestones">{g.milestones.map(m=><li key={m.id}><label className="choice"><input type="checkbox" checked={m.done} disabled={milestoneSave==='saving'} onChange={e=>void saveMilestone(g.id,m.id,e.target.checked)}/><span className={m.done?'strike':''}>{m.title}</span></label>{m.date&&<small>{m.date}</small>}</li>)}</ul>
     {!!(g.taskIds.length+g.habitIds.length)&&<details><summary>Supporting actions ({g.taskIds.length+g.habitIds.length})</summary>{g.taskIds.map(id=>{const t=state.tasks.find(x=>x.id===id);return <div key={id}>{t?<Link to={'/tasks?date='+t.date}>{t.title}</Link>:<small>Unavailable task</small>}</div>})}{g.habitIds.map(id=>{const h=state.habits.find(x=>x.id===id);return <div key={id}>{h?<Link to={h.kind==='Habit'?'/habits':h.kind==='Tracker'?'/trackers':'/care'}>{h.title}</Link>:<small>Unavailable habit</small>}</div>})}</details>}
     <button className="button" onClick={()=>setEditor(g)}>Edit goal</button></article>})}</div>{editor&&<GoalEditor key={editor.id} initial={editor} close={()=>setEditor(null)}/>}</section>
 }
