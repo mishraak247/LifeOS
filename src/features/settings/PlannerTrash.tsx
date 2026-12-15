@@ -3,7 +3,7 @@ import { usePlanner } from '../../app/planner'
 import { permanentlyRemove, restoreTrash, trashTitle } from '../../db/trash'
 import { unexpiredTrash } from '../../db/trash-lifecycle'
 
-const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item', project: 'Project', 'notebook-note': 'Notebook note', 'notebook-folder': 'Notebook folder', reminder: 'Reminder', event: 'Calendar event', 'event-occurrence': 'Calendar occurrence', 'vision-board': 'Vision Board', 'money-entry': 'Money transaction', 'money-bill': 'Bill', 'money-budget': 'Budget', meal: 'Meal', recipe: 'Recipe', product: 'Product', goal: 'Goal', 'workout-session': 'Workout session' }
+const labels = { task: 'Task', 'grocery-list': 'Grocery list', 'grocery-item': 'Grocery item', project: 'Project', 'notebook-note': 'Notebook note', 'notebook-folder': 'Notebook folder', reminder: 'Reminder', event: 'Calendar event', 'event-occurrence': 'Calendar occurrence', 'vision-board': 'Vision Board', 'money-entry': 'Money transaction', 'money-bill': 'Bill', 'money-budget': 'Budget', meal: 'Meal', recipe: 'Recipe', product: 'Product', goal: 'Goal', 'workout-session': 'Workout session', habit:'Habit or routine', tracker:'Tracker', supplement:'Supplement', 'workout-plan':'Workout plan', principle:'Life rule' }
 export function PlannerTrash() {
   const { state, write } = usePlanner()
   const [, refresh] = useState(0)
@@ -21,7 +21,8 @@ export function PlannerTrash() {
   const linked = rows.filter(row => ['project','notebook-note','notebook-folder'].includes(row.payload.kind))
   const money=rows.filter(row=>row.payload.kind.startsWith('money-'))
   const planning=rows.filter(row=>['meal','recipe','product','goal','workout-session'].includes(row.payload.kind))
-  const other=rows.filter(row=>!basic.includes(row)&&!linked.includes(row)&&!money.includes(row)&&!planning.includes(row))
+  const health=rows.filter(row=>['habit','tracker','supplement','workout-plan','principle'].includes(row.payload.kind))
+  const other=rows.filter(row=>!basic.includes(row)&&!linked.includes(row)&&!money.includes(row)&&!planning.includes(row)&&!health.includes(row))
   const render = (entries: typeof rows) => (
     entries.length === 0 ? <p>No entries.</p> : <ul className="settings-trash-list">
       {entries.map(row => {
@@ -42,6 +43,7 @@ export function PlannerTrash() {
     <section aria-label="Recently deleted tasks and groceries"><h3>Tasks and groceries</h3>{render(basic)}</section>
     <section aria-label="Recently deleted projects and Notebook records"><h3>Projects and Notebook</h3>{render(linked)}</section>
     <section aria-label="Recently deleted meals, recipes, products, goals and workouts"><h3>Meals, recipes, products, goals and workouts</h3>{render(planning)}</section>
+    <section aria-label="Recently deleted health and rules"><h3>Health and Life Rules</h3>{render(health)}</section>
     <section aria-label="Recently deleted Money records"><h3>Money</h3>{render(money)}</section>
     <section aria-label="Recently deleted calendar, reminders and boards"><h3>Calendar, reminders and boards</h3>{render(other)}</section>
   </>

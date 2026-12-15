@@ -1,3 +1,4 @@
+import { captureArchived, restoreArchived, type ArchivedKind } from './trash-archived'
 import { captureProduct, restoreProduct } from './trash-product'
 import { captureMeal, captureRecipe, restoreFood } from './trash-food'
 import { captureGoal, captureWorkoutSession, restoreGoal, restoreWorkoutSession } from './trash-goal-fitness'
@@ -11,7 +12,7 @@ import { captureTask, restoreTask } from './trash-task'
 import { retentionMs } from './trash-lifecycle'
 import type { Planner, TrashRecord } from './schema'
 
-export type TrashTarget = { kind: 'task'; id: string; from?: string } | { kind: 'event-occurrence'; id: string; origin: string } | { kind: 'grocery-list' | 'grocery-item' | 'project' | 'notebook-note' | 'notebook-folder' | 'reminder' | 'event' | 'vision-board' | 'money-entry' | 'money-bill' | 'money-budget' | 'meal' | 'recipe' | 'goal' | 'workout-session' | 'product'; id: string }
+export type TrashTarget = { kind: 'task'; id: string; from?: string } | { kind: 'event-occurrence'; id: string; origin: string } | { kind: 'grocery-list' | 'grocery-item' | 'project' | 'notebook-note' | 'notebook-folder' | 'reminder' | 'event' | 'vision-board' | 'money-entry' | 'money-bill' | 'money-budget' | 'meal' | 'recipe' | 'goal' | 'workout-session' | 'product' | ArchivedKind; id: string }
 
 // Call these inside usePlanner.write; app relations and the Dexie revision check
 // validate and persist the complete graph, or roll back the whole change.
@@ -33,7 +34,8 @@ export function moveToTrash(draft: Planner, target: TrashTarget, id: string, now
     : target.kind === 'recipe' ? captureRecipe(draft,target.id)
     : target.kind === 'goal' ? captureGoal(draft,target.id)
     : target.kind === 'workout-session' ? captureWorkoutSession(draft,target.id)
-    : captureVisionBoard(draft, target.id)
+    : target.kind === 'vision-board' ? captureVisionBoard(draft, target.id)
+    : captureArchived(draft, target.kind, target.id)
   draft.trash = [...draft.trash, { id, deletedAt: now, expiresAt: now + retentionMs, payload }]
 }
 
@@ -52,7 +54,8 @@ export function restoreTrash(draft: Planner, id: string, now = Date.now()) {
   else if (entry.payload.kind === 'meal' || entry.payload.kind === 'recipe') restoreFood(draft,entry.payload)
   else if (entry.payload.kind === 'goal') restoreGoal(draft,entry.payload)
   else if (entry.payload.kind === 'workout-session') restoreWorkoutSession(draft,entry.payload)
-  else restoreGrocery(draft, entry.payload)
+  else if (entry.payload.kind === 'grocery-list' || entry.payload.kind === 'grocery-item') restoreGrocery(draft, entry.payload)
+  else restoreArchived(draft, entry.payload)
   draft.trash = draft.trash.filter(row => row.id !== id)
 }
 
@@ -87,5 +90,10 @@ export function trashTitle({ payload }: TrashRecord) {
   if (payload.kind === 'recipe') return payload.recipe.title
   if (payload.kind === 'goal') return payload.goal.title
   if (payload.kind === 'workout-session') return payload.session.title
+  if (payload.kind === 'habit') return payload.habit.title
+  if (payload.kind === 'tracker') return payload.tracker.title
+  if (payload.kind === 'supplement') return payload.supplement.title
+  if (payload.kind === 'workout-plan') return payload.plan.title
+  if (payload.kind === 'principle') return payload.principle.title
   return payload.folders.find(f => f.id === payload.rootId)?.title ?? 'Folder'
 }

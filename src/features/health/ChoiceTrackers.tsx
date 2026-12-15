@@ -1,3 +1,4 @@
+import { ArchiveTrashButton } from '../../components/ArchiveTrashButton'
 import { useState } from 'react'
 import { usePlanner } from '../../app/planner'
 import { Dialog } from '../../components/Dialog'
@@ -63,6 +64,7 @@ export function ChoiceTrackers({ selected, archived }: { selected: Date; archive
             <button className="text-button" onClick={() => void update(tracker.id, current => { current.archived = !current.archived })}>
               {archived ? 'Restore choice tracker' : 'Archive choice tracker'}
             </button>
+            {archived&&<ArchiveTrashButton kind="tracker" id={tracker.id} title={tracker.title}/>}
           </article>
         })}
       </div>

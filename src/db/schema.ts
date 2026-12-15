@@ -1,7 +1,7 @@
 import { checkOccurrenceTrash } from './trash-occurrence'
 import { retentionMs, unexpiredTrash } from './trash-lifecycle'
-import { productivity, emptyProductivity, reminderSchema } from './productivity'
-import { health, emptyHealth, workoutSessionSchema } from './health'
+import { productivity, emptyProductivity, reminderSchema, principleSchema } from './productivity'
+import { health, emptyHealth, workoutSessionSchema, workoutPlanSchema, supplementSchema, trackerSchema, choiceTrackerSchema } from './health'
 import { goals, goalSchema } from './goals'
 import { vision, checkVision } from './vision'
 import { money, checkMoney } from './money'
@@ -234,6 +234,11 @@ const notebookFolderPayload = z.strictObject({
   notes: z.array(z.strictObject({ noteId: z.uuid(), folderId: z.uuid() })).max(20000),
 })
 const trashPayload = z.discriminatedUnion('kind', [
+  z.strictObject({kind:z.literal('habit'), habit, checks:z.array(check).max(200000).refine(rows=>unique(rows.map(row=>row.date)))}).refine(row=>row.checks.every(c=>c.habitId===row.habit.id)),
+  z.strictObject({kind:z.literal('tracker'), tracker:z.union([trackerSchema,choiceTrackerSchema])}),
+  z.strictObject({kind:z.literal('supplement'), supplement:supplementSchema}),
+  z.strictObject({kind:z.literal('workout-plan'), plan:workoutPlanSchema}),
+  z.strictObject({kind:z.literal('principle'), principle:principleSchema}),
   z.strictObject({ kind: z.literal('task'), task: taskSchema, logs: z.array(completion).max(200000),
     noteIds: z.array(z.uuid()).max(20000).refine(unique), from: date.optional() }),
   z.strictObject({ kind: z.literal('grocery-list'), list: living.lists.element, items: living.items.max(50000) }),
@@ -440,18 +445,21 @@ export function unexpiredPlanner(s: Planner, now = Date.now()): Planner {
   const needed = references(result)
   return { ...result, assets: result.assets.filter(asset => needed.has(asset.id)) }
 }
+// Keep v16 exports readable by the previous release unless they use the new Trash kinds.
+const extendedTrashKinds: string[] = ['habit','tracker','supplement','workout-plan','principle']
+const backupVersion = (s: Planner) => s.trash.some(row=>extendedTrashKinds.includes(row.payload.kind)) ? 17 : 16
 export async function exportPlanner(s: Planner) {
   const state = unexpiredPlanner(validate(s))
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 16, planner: { ...state, assets } })
+  const text = JSON.stringify({ version: backupVersion(state), planner: { ...state, assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
   const validated = unexpiredPlanner(validate(state))
   if (validated.assets.length) throw Error('Use exportPlanner for media.')
-  const data = JSON.stringify({ version: 16, planner: validated })
+  const data = JSON.stringify({ version: backupVersion(validated), planner: validated })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -459,7 +467,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14), z.literal(15), z.literal(16), z.literal(17)]),
       planner: z.unknown(),
     })
     .parse(
@@ -528,5 +536,7 @@ export function parseBackup(text: string) {
   }
   if (root.version < 16 && data.trash.some(row => ['goal', 'workout-session', 'meal', 'recipe', 'product'].includes(row.payload.kind)))
     throw Error('Goal, workout, food and product Trash require backup version 16.')
+  if (root.version < 17 && data.trash.some(row=>extendedTrashKinds.includes(row.payload.kind)))
+    throw Error('Habit, tracker, supplement, workout plan and rule Trash require backup version 17.')
   return unexpiredPlanner(data)
 }

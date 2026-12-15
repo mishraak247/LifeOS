@@ -1,3 +1,4 @@
+import { ArchiveTrashButton } from '../components/ArchiveTrashButton'
 import { HabitMatrix } from './health/HabitMatrix'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -383,6 +384,7 @@ export function Care({ selected, today, section }: { selected: Date; today: Date
                 <button className="text-button" onClick={() => pause(h, !archive, !archive)}>
                   {archive ? 'Restore' : 'Archive'}
                 </button>
+                {archive && <ArchiveTrashButton kind="habit" id={h.id} title={h.title} />}
               </div>
             </article>
           )

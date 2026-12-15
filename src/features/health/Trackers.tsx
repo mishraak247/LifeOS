@@ -1,3 +1,4 @@
+import { ArchiveTrashButton } from '../../components/ArchiveTrashButton'
 import { ChoiceTrackers } from './ChoiceTrackers'
 import { isNumericTracker } from '../../db/health'
 import { useState } from 'react'
@@ -26,6 +27,7 @@ function TrackerCard({t,date,selected,first,edit}:{t:AdvancedTracker;date:string
     {!t.archived&&<><div className="health-step"><button className="button" aria-label={`Decrease ${t.title}`} disabled={log.value===0||log.unit!==t.unit} onClick={()=>save(Math.max(0,Number((log.value-t.step).toFixed(6))))}>−</button><form onSubmit={e=>{e.preventDefault();save(Number(entry))}}><input aria-label={`${t.title} value`} required type="number" min="0" max="1000000000" step="any" value={entry} onChange={e=>setEntry(e.target.value)}/><button className="button">Set</button></form><button className="button" aria-label={`Increase ${t.title}`} disabled={log.unit!==t.unit||log.value+t.step>1e9} onClick={()=>save(Number((log.value+t.step).toFixed(6)))}>+</button></div>{t.kind==='Hydration'&&Number.isInteger(log.target/t.step)&&log.target/t.step<=16&&log.unit===t.unit&&<div className="health-drops">{Array.from({length:log.target/t.step},(_,i)=><button key={i} aria-label={`Set ${t.title} to ${(i+1)*t.step} ${log.unit}`} aria-pressed={log.value>=(i+1)*t.step} onClick={()=>save((i+1)*t.step)}>●</button>)}</div>}</>}
     <div className="health-week">{weekOf(selected,first).map(day=>{const l=t.logs.find(x=>x.date===dayKey(day));return <div key={dayKey(day)} className={l&&l.value>=l.target?'reached':''}><small>{formatDate(day,{weekday:'short'})}</small><strong>{l?l.value:'–'}</strong>{l&&<small>{l.unit}</small>}</div>})}</div>
     <button className="text-button" onClick={()=>void write(d=>{const x=d.advancedTrackers.filter(isNumericTracker).find(x=>x.id===t.id);if(x)toggleTrackerArchive(x,dayKey(new Date()))})}>{t.archived?'Restore tracker':'Archive tracker'}</button>
+    {t.archived&&<ArchiveTrashButton kind="tracker" id={t.id} title={t.title}/>}
   </article>
 }
 export function NumericTrackers({selected}:{selected:Date}) {
