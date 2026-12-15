@@ -17,7 +17,7 @@ export function Dialog({ title, children, onDismiss }: Props) {
   }, [])
 
   return (
-    <dialog ref={dialog} aria-labelledby={titleId} onCancel={onDismiss}>
+    <dialog ref={dialog} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); onDismiss() }}>
       <div className="dialog-title">
         <h2 id={titleId}>{title}</h2>
         <button className="icon-button" type="button" onClick={onDismiss} aria-label="Close">
