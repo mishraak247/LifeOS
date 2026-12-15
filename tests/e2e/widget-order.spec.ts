@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+
+test('Today widget order is keyboard operable, persists, and resets without unhiding widgets', async ({ page }, info) => {
+  await page.goto('./#/settings')
+  const widgets = page.getByRole('group', { name: 'Dashboard widgets' })
+  const up = widgets.getByRole('button', { name: 'Move Upcoming up' })
+  await up.focus()
+  for (let i = 0; i < 4; i += 1) {
+    await up.press('Enter')
+    await expect(up).toBeFocused()
+  }
+  await expect(up).toHaveAttribute('aria-disabled', 'true')
+  await widgets.getByRole('checkbox', { name: 'Care', exact: true }).uncheck()
+  const save = page.getByRole('button', { name: 'Save settings' })
+  await save.click()
+  await expect(page.getByText('Settings saved')).toBeVisible()
+  await page.goto('./#/')
+  const order = page.locator('.ordered-dashboard h2')
+  await expect(order).toHaveText(['Upcoming', /Schedule/, /Tasks/])
+  await page.reload()
+  await expect(order).toHaveText(['Upcoming', /Schedule/, /Tasks/])
+  await page.screenshot({ path: info.outputPath('today-reordered.png'), fullPage: true })
+  await page.goto('./#/settings')
+  await widgets.getByRole('button', { name: 'Reset widget order' }).click()
+  await save.click()
+  await expect(page.getByText('Settings saved')).toBeVisible()
+  await page.goto('./#/')
+  await expect(page.locator('.ordered-dashboard')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Care', exact: true })).toHaveCount(0)
+})

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased: laptop interface and safe editing
+
+- Added laptop-focused panel and header styling, keyboard-reorderable Today widgets, and inline quick expenses.
+- Prioritized the Vision Board canvas with a light-gray frame, fit-to-viewport zoom, and a collapsible layer and style inspector. Groups survive reload and restore.
+- Added Notebook recovery **Save as New**. Focus workspace motion respects both system and in-app reduced-motion preferences.
+- Added a static deployment runbook. Full backups with these dashboard preferences use JSON v14.
+
 ## Unreleased: scheduling and boards in Trash; Focus workspace
 
 - Added reversible deletion for reminders, complete events and complete Vision Boards. Single Calendar occurrence exclusions still cannot be restored from Trash.

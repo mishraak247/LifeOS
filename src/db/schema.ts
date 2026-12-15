@@ -13,7 +13,8 @@ import { parseDay } from '../lib/date'
 const date = z.string().refine((value) => !!parseDay(value))
 const time = z.union([z.literal(''), z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)])
 const label = z.string().trim().min(1).max(160)
-export const widgets = ['schedule', 'tasks', 'care', 'priorities', 'upcoming'] as const
+export const widgets = ['priorities', 'schedule', 'tasks', 'care', 'upcoming'] as const
+export type DashboardWidget = (typeof widgets)[number]
 const widgetList = z
   .array(z.enum(widgets))
   .max(5)
@@ -34,6 +35,7 @@ export const preferences = z.strictObject({
   reduced: z.boolean(),
   hidden: widgetList,
   collapsed: widgetList,
+  widgetOrder: widgetList.refine((list) => list.length === widgets.length).optional(),
 })
 export type Settings = z.infer<typeof preferences>
 export const defaults: Settings = {
@@ -408,14 +410,14 @@ export async function exportPlanner(s: Planner) {
   const state = unexpiredPlanner(validate(s))
   const assets = []
   for (const a of state.assets) assets.push({ id: a.id, data: await encode(a.blob) })
-  const text = JSON.stringify({ version: 13, planner: { ...state, assets } })
+  const text = JSON.stringify({ version: 14, planner: { ...state, assets } })
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup too large.')
   return text
 }
 export function serialize(state: Planner) {
   const validated = unexpiredPlanner(validate(state))
   if (validated.assets.length) throw Error('Use exportPlanner for media.')
-  const data = JSON.stringify({ version: 13, planner: validated })
+  const data = JSON.stringify({ version: 14, planner: validated })
   if (new TextEncoder().encode(data).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   return data
 }
@@ -423,7 +425,7 @@ export function parseBackup(text: string) {
   if (new TextEncoder().encode(text).length > maxBytes) throw Error('Backup exceeds 100 MB.')
   const root = z
     .strictObject({
-      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13)]),
+      version: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6), z.literal(7), z.literal(8), z.literal(9), z.literal(10), z.literal(11), z.literal(12), z.literal(13), z.literal(14)]),
       planner: z.unknown(),
     })
     .parse(
@@ -484,5 +486,6 @@ export function parseBackup(text: string) {
     throw Error('Reminder, event and Vision Board Trash require backup version 12.')
   if (root.version < 13 && (data.visionBoards.some(b=>b.groups!==undefined) || data.trash.some(({payload:p})=>p.kind==='vision-board'&&p.board.groups!==undefined)))
     throw Error('Vision Board groups require backup version 13.')
+  if (root.version < 14 && data.settings.widgetOrder !== undefined) throw Error('Dashboard widget ordering requires backup version 14.')
   return unexpiredPlanner(data)
 }

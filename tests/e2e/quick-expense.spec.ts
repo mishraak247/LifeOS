@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test'
+
+test('Money quick expense validates, saves once, and persists without opening the full editor', async ({ page }) => {
+  await page.goto('./#/money?date=2026-12-14')
+  const form = page.getByRole('form', { name: 'Quick expense' })
+  const amount = form.getByRole('textbox', { name: /Amount/ })
+  const submit = form.getByRole('button', { name: 'Add expense' })
+  await amount.fill('1.999')
+  await submit.click()
+  await expect(form.getByRole('alert')).toBeVisible()
+  await expect(amount).toHaveValue('1.999')
+  await amount.fill('37.50')
+  await form.getByLabel('What for?').fill('Synthetic cafe')
+  await form.getByLabel('Expense category').fill('Groceries')
+  await amount.press('Enter')
+  await expect(form.getByText('Expense saved locally.')).toBeVisible()
+  await expect(amount).toBeFocused()
+  await expect(page.getByText('Synthetic cafe', { exact: true })).toHaveCount(1)
+  await page.reload()
+  await expect(page.getByText('Synthetic cafe', { exact: true })).toHaveCount(1)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})

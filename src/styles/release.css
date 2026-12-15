@@ -43,3 +43,47 @@
   .header-inner .sample-button svg { display: block; }
   .header-inner .sample-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Laptop polish: shared stone surfaces and control rhythm, without changing navigation or stored data. */
+@media (min-width: 1000px) {
+  :root { --radius: 20px; }
+  :root:not([data-dark='true']) {
+    --canvas: #f2ede6;
+    --surface: #fcf9f4;
+    --border: #dfd6cb;
+    --wash: #eee7de;
+    background: linear-gradient(155deg, #f9f5ef 0%, #eee7de 64%, #e8dfd5 100%) fixed;
+  }
+  .topbar { background: color-mix(in srgb, var(--surface) 65%, transparent); }
+  .header-inner .groups {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    gap: 2px;
+  }
+  .header-inner .utilities { gap: 5px; }
+  .header-inner .utilities .icon-button,
+  .header-inner .settings-link:not([aria-current]) {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .header-inner .utilities .icon-button:hover,
+  .header-inner .settings-link:not([aria-current]):hover { background: var(--wash); }
+  .hero { min-height: 180px; }
+  .day { height: 72px; }
+  .week-strip { margin-block: 18px 22px; }
+  .day-card .empty { min-height: 0; padding: 15px 18px 20px; }
+  .day-card .empty img { width: auto; height: 75px; }
+  .money-unit { white-space: nowrap; }
+  .settings-layout { grid-template-columns: minmax(175px, 23%) minmax(0, 1fr); }
+  .settings-content .panel { padding: clamp(20px, 2.3vw, 32px); }
+  .theme-option { border-radius: 18px; }
+  .theme-swatch { height: 74px; border-radius: 12px; }
+}
+.settings-nav button { display: flex; align-items: center; gap: 9px; }
+.settings-nav button svg { width: 17px; height: 17px; color: var(--pine); }

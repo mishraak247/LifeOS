@@ -1,22 +1,49 @@
+import { Archive, DatabaseBackup, HardDrive, Info, SlidersHorizontal, Sun, UserRound } from 'lucide-react'
 import { notebookTrashNoteIds } from '../db/trash-notebook'
 import { PlannerTrash } from './settings/PlannerTrash'
 import { deleteNoteDraft } from './living/draft'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { usePlanner } from '../app/planner'
 import { attachImage, compress } from '../db/assets'
-import { defaults, preferences, widgets } from '../db/schema'
+import { defaults, preferences, widgets, type DashboardWidget } from '../db/schema'
 import { OfflineSettings } from '../pwa/OfflineSettings'
 import { DataTools } from './settings/DataTools'
 
 const fields = { weekStart: 'First day of week', clock: 'Time format', format: 'Date format', start: 'Start page' }
 const labels = { schedule: 'Schedule', tasks: 'Tasks', care: 'Care', priorities: 'Daily priorities', upcoming: 'Upcoming' }
 const accents: Record<string, string> = { Sage: '#a6b69a', Lavender: '#c7bbdd', Peach: '#e8b998', Butter: '#ecdd9f', Orange: '#e69b52', Blush: '#dda6aa', Sand: '#c5b39a', Blue: '#96b3cc' }
-const sections = [['profile', 'Profile'], ['appearance', 'Appearance'], ['planner-preferences', 'Planner preferences'], ['data', 'Data and backups'], ['trash', 'Trash'], ['storage', 'Storage'], ['about', 'About LifeOS']]
+const sections = [
+  ['profile', 'Profile', UserRound], ['appearance', 'Appearance', Sun],
+  ['planner-preferences', 'Planner preferences', SlidersHorizontal], ['data', 'Data and backups', DatabaseBackup],
+  ['trash', 'Trash', Archive], ['storage', 'Storage', HardDrive], ['about', 'About LifeOS', Info],
+] as const
 export function Settings() {
   const { state, write, setError } = usePlanner()
   const { settings } = state
   const [saved, setSaved] = useState(false)
+  const [widgetOrder, setWidgetOrder] = useState<DashboardWidget[]>(settings.widgetOrder ?? [...widgets])
+  const [orderStatus, setOrderStatus] = useState('')
+  const orderFocus = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    if (orderFocus.current) {
+      orderFocus.current.focus({ preventScroll: true })
+      orderFocus.current = null
+    }
+  }, [widgetOrder])
+  function moveWidget(widget: DashboardWidget, delta: number, button: HTMLButtonElement) {
+    const next = [...widgetOrder]
+    const at = next.indexOf(widget)
+    const into = at + delta
+    const neighbor = next[into]
+    if (at < 0 || !neighbor) return
+    next[at] = neighbor
+    next[into] = widget
+    orderFocus.current = button
+    setWidgetOrder(next)
+    setOrderStatus(labels[widget] + ' moved to position ' + (into + 1) + '.')
+    setSaved(false)
+  }
   const [theme, chooseTheme] = useState(settings.theme)
   const [accent, chooseAccent] = useState(settings.accent)
   const [size, chooseSize] = useState(settings.textSize ?? 'Normal')
@@ -26,6 +53,7 @@ export function Settings() {
     chooseTheme(settings.theme)
     chooseAccent(settings.accent)
     chooseSize(settings.textSize ?? 'Normal')
+    setWidgetOrder(settings.widgetOrder ?? [...widgets])
   }
   const [avatarBusy, setAvatarBusy] = useState(false)
   const avatar = state.assets.find((a) => a.id === settings.avatar)
@@ -55,13 +83,21 @@ export function Settings() {
       <h1>Settings</h1>
       <div className="settings-layout">
         <nav className="surface settings-nav" aria-label="Settings sections">
-          {sections.map(([id, title]) => <button key={id} type="button" onClick={() => document.getElementById('settings-' + id)?.scrollIntoView({ block: 'start' })}>{title}</button>)}
+          {sections.map(([id, title, Icon]) => <button key={id} type="button" onClick={() => {
+            const section = document.getElementById('settings-' + id)
+            const heading = section?.querySelector('h2')
+            if (heading instanceof HTMLElement) {
+              heading.tabIndex = -1
+              heading.focus({ preventScroll: true })
+            }
+            section?.scrollIntoView({ block: 'start' })
+          }}><Icon aria-hidden="true" />{title}</button>)}
         </nav>
         <div className="settings-content">
           <form key={JSON.stringify(settings)} onChange={() => setSaved(false)} onSubmit={async (e) => {
             e.preventDefault()
             const values = new FormData(e.currentTarget)
-            const result = preferences.safeParse({ ...settings, ...Object.fromEntries(Object.keys(fields).map((key) => [key, values.get(key)])), name: values.get('name'), theme, accent, textSize: size, dayStart: values.get('dayStart'), nightStart: values.get('nightStart'), reduced: values.has('reduced'), hidden: widgets.filter((w) => !values.has(w)) })
+            const result = preferences.safeParse({ ...settings, widgetOrder: widgetOrder.every((w, i) => w === widgets[i]) ? undefined : widgetOrder, ...Object.fromEntries(Object.keys(fields).map((key) => [key, values.get(key)])), name: values.get('name'), theme, accent, textSize: size, dayStart: values.get('dayStart'), nightStart: values.get('nightStart'), reduced: values.has('reduced'), hidden: widgets.filter((w) => !values.has(w)) })
             if (!result.success || values.get('dayStart') === values.get('nightStart')) { setError('Check your settings and choose different day and night start times.'); return }
             if (await write((d) => { d.settings = result.data })) setSaved(true)
           }}>
@@ -93,7 +129,30 @@ export function Settings() {
             <section id="settings-planner-preferences" className="surface panel editor">
               <h2 className="wide">Planner preferences</h2>
               {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => <label key={key}>{fields[key]}<select name={key} defaultValue={settings[key]}>{preferences.shape[key].options.map((v) => <option key={v}>{v}</option>)}</select></label>)}
-              <fieldset className="wide"><legend>Dashboard widgets</legend><div className="choices">{widgets.map((w) => <label className="choice" key={w}><input type="checkbox" name={w} defaultChecked={!settings.hidden.includes(w)} />{labels[w]}</label>)}</div></fieldset>
+              <fieldset className="wide">
+                <legend>Dashboard widgets</legend>
+                <p className="hint">Choose what to show and in what order. Save settings to apply.</p>
+                <ol className="widget-order">
+                  {widgetOrder.map((widget, index) => (
+                    <li key={widget}>
+                      <label className="choice">
+                        <input type="checkbox" name={widget} defaultChecked={!settings.hidden.includes(widget)} />
+                        {labels[widget]}
+                      </label>
+                      <div className="data-actions">
+                        <button className="button" type="button" aria-label={'Move ' + labels[widget] + ' up'} aria-disabled={index === 0} onClick={(event) => moveWidget(widget, -1, event.currentTarget)}>Up</button>
+                        <button className="button" type="button" aria-label={'Move ' + labels[widget] + ' down'} aria-disabled={index === widgetOrder.length - 1} onClick={(event) => moveWidget(widget, 1, event.currentTarget)}>Down</button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+                <button className="button" type="button" onClick={() => {
+                  setWidgetOrder([...widgets])
+                  setOrderStatus('Default widget order restored.')
+                  setSaved(false)
+                }}>Reset widget order</button>
+                <p className="sr-only" role="status">{orderStatus}</p>
+              </fieldset>
             </section>
             <div className="actions settings-save"><span role="status">{saved ? 'Settings saved' : ''}</span><button className="button dark">Save settings</button></div>
           </form>

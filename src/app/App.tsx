@@ -163,9 +163,11 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
                     )}
                   {!sample && <HealthOverview date={date} />}
                   {!sample && (state.notes.some(n=>n.day===date&&!n.trash)||dayReminders.length > 0) && <section className="surface panel flow"><h2>Day notes &amp; reminders</h2>{state.notes.filter(n=>n.day===date&&!n.trash).map(n=><Link key={n.id} to={'/notebook?note='+n.id+'&date='+date}>{n.title||'Untitled note'}</Link>)}{dayReminders.map(r=><Link key={r.id} to={'/reminders?date='+date+'&reminder='+r.id}>{prettyTime(reminderClock(r), state.settings)} · {r.title}</Link>)}</section>}
-                  <DayCards plan={planFor(selected)} selected={selected} today={today} />
+                  <DayCards plan={planFor(selected)} selected={selected} today={today} upcoming={
+                    !sample && state.settings.widgetOrder ? <UpcomingSummary selected={selected} today={today} planFor={planFor} search={search} /> : undefined
+                  } />
                   {!sample && <Link className="button" to={'/assistant?date='+date}>Plan with LifeOS Assistant</Link>}
-                  {!state.settings.hidden.includes('upcoming') && (
+                  {(sample || !state.settings.widgetOrder) && !state.settings.hidden.includes('upcoming') && (
                     <UpcomingSummary selected={selected} today={today} planFor={planFor} search={search} />
                   )}
                   {state.settings.hidden.length === 5 && (

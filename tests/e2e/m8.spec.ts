@@ -4,6 +4,7 @@ test('vision batch duplication and undo preserve object count',async({page})=>{
   await page.getByRole('button',{name:'Create a vision board'}).click()
   await page.getByRole('button',{name:'Sticky note',exact:true}).click()
   await page.getByRole('button',{name:'Text',exact:true}).click()
+  await page.getByRole('button',{name:'Layers and board style'}).click()
   await page.getByRole('button',{name:'Select all',exact:true}).click()
   await page.getByRole('button',{name:'Duplicate selected'}).click()
   await expect(page.locator('.vision-canvas [data-layer]:not([data-editor])')).toHaveCount(4)

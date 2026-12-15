@@ -1,5 +1,5 @@
 import { calendarDay } from '../modules'
-import { scheduled } from '../../db/schema'
+import { scheduled, type DashboardWidget } from '../../db/schema'
 import { HabitRow } from '../HabitRow'
 import { Link } from 'react-router'
 import { Star } from 'lucide-react'
@@ -90,7 +90,7 @@ function Checklist({ items }: { items: readonly CheckItem[] }) {
   )
 }
 
-export function DayCards({ plan, selected, today }: { plan: DayPlan; selected: Date; today: Date }) {
+export function DayCards({ plan, selected, today, upcoming }: { plan: DayPlan; selected: Date; today: Date; upcoming?: ReactNode }) {
   const { state, sample, edit } = usePlanner()
   const rows = rowsFor(state, dayKey(selected))
   const care = rows.filter((r) => r.task.category.toLowerCase() === 'care')
@@ -105,89 +105,108 @@ export function DayCards({ plan, selected, today }: { plan: DayPlan; selected: D
   )
   const priorities = rows.filter((r) => r.task.priority === 'High')
   const missed = taskRows(state, 'Overdue', today)
-  if (!sample)
-    return (
-      <>
-        {!!missed.length && (
-          <Link className="missed" to="/tasks?view=Overdue">
-            {missed.length} overdue {missed.length === 1 ? 'task' : 'tasks'} · Review
-          </Link>
-        )}
-        {!!priorities.length && (
-          <DayCard name="priorities" count={priorities.length}>
-            <div className="priority-items">
-              {priorities.map((r) => (
-                <button
-                  key={r.task.id}
-                  onClick={() => edit({ date: r.date, row: r })}
-                  className={r.completed ? 'strike' : ''}
-                >
-                  {r.completed && <Check aria-hidden />}
-                  {r.task.title}
-                </button>
-              ))}
-            </div>
-          </DayCard>
-        )}
-        <div className="cards">
-          <DayCard
-            name="schedule"
-            quick={'/calendar?new=1&date=' + date}
-            count={schedule.length + events.length + deadlines.length}
+  const overdue = !!missed.length && (
+    <Link className="missed" to="/tasks?view=Overdue">
+      {missed.length} overdue {missed.length === 1 ? 'task' : 'tasks'} · Review
+    </Link>
+  )
+  const priorityCard = !!priorities.length && (
+    <DayCard name="priorities" count={priorities.length}>
+      <div className="priority-items">
+        {priorities.map((r) => (
+          <button
+            key={r.task.id}
+            onClick={() => edit({ date: r.date, row: r })}
+            className={r.completed ? 'strike' : ''}
           >
-            <ul className="timeline">
-              {deadlines.map((p) => (
-                <li key={p.id}>
-                  <Link to={'/work?date=' + date}>Due · {p.title}</Link>
-                </li>
-              ))}
-              {[...events, ...schedule]
-                .sort((a, b) =>
-                  ('task' in a ? a.task.time : a.time).localeCompare('task' in b ? b.task.time : b.time),
-                )
-                .map((r) =>
-                  'task' in r ? (
-                    <li key={r.task.id}>
-                      <button onClick={() => edit({ date: r.date, row: r })}>
-                        <time dateTime={r.task.time}>{prettyTime(r.task.time, state.settings)}</time>
-                        <span className={r.completed ? 'strike' : ''}>{r.task.title}</span>
-                      </button>
-                    </li>
-                  ) : (
-                    <li key={r.event.id}>
-                      <Link to={'/calendar?date=' + date}>
-                        <time>
-                          {prettyTime(r.time, state.settings) || (r.event.time ? 'Continues' : 'All day')}
-                        </time>{' '}
-                        {r.event.title}
-                      </Link>
-                    </li>
-                  ),
-                )}
-            </ul>
-          </DayCard>
-          <DayCard name="tasks" quick={'/tasks?new=1&date=' + date} count={tasks.length}>
-            <TaskList rows={tasks} />
-          </DayCard>
-          <DayCard name="care" quick={'/care?new=1&date=' + date} count={care.length + habits.length}>
-            <TaskList rows={care} />
-            {habits.map((h) => (
-              <HabitRow key={h.id} h={h} date={date} />
-            ))}
-          </DayCard>
+            {r.completed && <Check aria-hidden />}
+            {r.task.title}
+          </button>
+        ))}
+      </div>
+    </DayCard>
+  )
+  const scheduleCard = (
+    <DayCard
+      name="schedule"
+      quick={'/calendar?new=1&date=' + date}
+      count={schedule.length + events.length + deadlines.length}
+    >
+      <ul className="timeline">
+        {deadlines.map((p) => (
+          <li key={p.id}>
+            <Link to={'/work?date=' + date}>Due · {p.title}</Link>
+          </li>
+        ))}
+        {[...events, ...schedule]
+          .sort((a, b) =>
+            ('task' in a ? a.task.time : a.time).localeCompare('task' in b ? b.task.time : b.time),
+          )
+          .map((r) =>
+            'task' in r ? (
+              <li key={r.task.id}>
+                <button onClick={() => edit({ date: r.date, row: r })}>
+                  <time dateTime={r.task.time}>{prettyTime(r.task.time, state.settings)}</time>
+                  <span className={r.completed ? 'strike' : ''}>{r.task.title}</span>
+                </button>
+              </li>
+            ) : (
+              <li key={r.event.id}>
+                <Link to={'/calendar?date=' + date}>
+                  <time>
+                    {prettyTime(r.time, state.settings) || (r.event.time ? 'Continues' : 'All day')}
+                  </time>{' '}
+                  {r.event.title}
+                </Link>
+              </li>
+            ),
+          )}
+      </ul>
+    </DayCard>
+  )
+  const taskCard = (
+    <DayCard name="tasks" quick={'/tasks?new=1&date=' + date} count={tasks.length}>
+      <TaskList rows={tasks} />
+    </DayCard>
+  )
+  const careCard = (
+    <DayCard name="care" quick={'/care?new=1&date=' + date} count={care.length + habits.length}>
+      <TaskList rows={care} />
+      {habits.map((h) => (
+        <HabitRow key={h.id} h={h} date={date} />
+      ))}
+    </DayCard>
+  )
+  const reminderPanel = !!reminders.length && (
+    <section className="surface panel reminders">
+      <h2>Reminders</h2>
+      {reminders.map((h) => (
+        <p key={h.id}>
+          {prettyTime(h.time, state.settings)} · {h.title}
+        </p>
+      ))}
+    </section>
+  )
+  if (!sample) {
+    const order = state.settings.widgetOrder
+    const cards: Record<DashboardWidget, ReactNode> = {
+      priorities: priorityCard, schedule: scheduleCard, tasks: taskCard, care: careCard, upcoming,
+    }
+    return <>
+      {overdue}
+      {order ? (
+        <div className="cards ordered-dashboard">
+          {order.filter(widget => cards[widget] && !state.settings.hidden.includes(widget)).map(widget =>
+            <div key={widget} className={widget === 'priorities' || widget === 'upcoming' ? 'full-widget' : undefined}>{cards[widget]}</div>
+          )}
         </div>
-        {!!reminders.length && (
-          <section className="surface panel reminders">
-            <h2>Reminders</h2>
-            {reminders.map((h) => (
-              <p key={h.id}>
-                {prettyTime(h.time, state.settings)} · {h.title}
-              </p>
-            ))}
-          </section>
-        )}
-      </>
-    )
+      ) : <>
+        {priorityCard}
+        <div className="cards">{scheduleCard}{taskCard}{careCard}</div>
+      </>}
+      {reminderPanel}
+    </>
+  }
 
   return (
     <div className="cards">
