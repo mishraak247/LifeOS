@@ -50,7 +50,7 @@ export function Focus() {
     }
   }, [activeId, deadline, pulse])
   const left = active ? remainingSeconds(active,now) : Number.isFinite(minutes) ? Math.max(0, Math.min(240,minutes))*60 : 0
-  const history=state.focusRuns.filter(r=>r.status==='Completed'||r.status==='Cancelled').toSorted((a,b)=>(b.ended??0)-(a.ended??0))
+  const history=useMemo(()=>state.focusRuns.filter(r=>r.status==='Completed'||r.status==='Cancelled').toSorted((a,b)=>(b.ended??0)-(a.ended??0)),[state.focusRuns])
   const reportStart=focusReportStart(period,now,state.settings.weekStart)
   const report=history.filter(r=>r.ended!==null&&r.ended>=reportStart&&r.ended<=now)
   const completed=report.filter(r=>r.status==='Completed'&&r.mode==='Focus')

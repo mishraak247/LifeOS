@@ -1,7 +1,6 @@
 import { Guide, Welcome } from '../features/Guide'
 import { restoreTrash } from '../db/trash'
 import { Assistant } from '../features/assistant/Assistant'
-import { Focus } from '../features/productivity/Focus'
 import { Rules } from '../features/productivity/Rules'
 import { Reminders } from '../features/productivity/Reminders'
 import { Fitness } from '../features/health/Fitness'
@@ -9,20 +8,18 @@ import { Supplements } from '../features/health/Supplements'
 import { NumericTrackers } from '../features/health/Trackers'
 import { HealthOverview } from '../features/health/HealthOverview'
 import { Goals } from '../features/goals/Goals'
-import { VisionBoard } from '../features/vision/VisionBoard'
 import { Money } from '../features/money/Money'
 import { Groceries } from '../features/living/Groceries'
 import { Recipes } from '../features/living/Recipes'
 import { Meals } from '../features/living/Meals'
-import { Notebook } from '../features/living/Notebook'
 import { Calendar } from '../features/Calendar'
 import { Work } from '../features/Work'
 import { Care } from '../features/Care'
 import { Products } from '../features/Products'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Header } from '../components/Header'
-import { InvalidLocation } from '../components/Recovery'
+import { InvalidLocation, RouteRecovery } from '../components/Recovery'
 import { DayCards } from '../features/home/DayCards'
 import { Hero } from '../features/home/Hero'
 import { WeekStrip } from '../features/home/WeekStrip'
@@ -38,6 +35,12 @@ import { Tasks } from '../features/tasks/Tasks'
 import { Editor } from '../features/tasks/Editor'
 import { Settings } from '../features/Settings'
 import { PlannerContext, useStore } from './planner'
+
+// These rich editors are loaded on demand. Shared validation remains eager,
+ // and all emitted chunks are included in the verified offline release.
+const Focus = lazy(() => import('../features/productivity/Focus').then(m=>({default:m.Focus})))
+const Notebook = lazy(() => import('../features/living/Notebook').then(m=>({default:m.Notebook})))
+const VisionBoard = lazy(() => import('../features/vision/VisionBoard').then(m=>({default:m.VisionBoard})))
 
 const titles: Record<string, string> = {
   '/': 'Home',
@@ -136,7 +139,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
         {!selected ? (
           <InvalidLocation invalidDate />
         ) : (
-          <Routes>
+          <RouteRecovery key={pathname}><Suspense fallback={<p className="surface panel" role="status">Opening planner view…</p>}><Routes>
             {!sample && <Route path="/guide" element={<Guide />} />}
             <Route
               path="/"
@@ -251,7 +254,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
               </>
             )}
             <Route path="*" element={<InvalidLocation />} />
-          </Routes>
+          </Routes></Suspense></RouteRecovery>
         )}
         {editor && !sample && <Editor {...editor} />}
         {!sample && !editor && error && (
@@ -264,7 +267,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
         )}
         {!sample && !editor && undo && !error && (
           <div className="toast" role="status">
-            {'trashId' in undo ? 'Task moved to Trash' : 'Changes saved'}
+            {'trashId' in undo ? 'Item moved to Trash' : 'Changes saved'}
             <button className="button" onClick={() => void write(d => {
               if ('trashId' in undo) restoreTrash(d, undo.trashId)
               else Object.assign(d, undo.snapshot)
