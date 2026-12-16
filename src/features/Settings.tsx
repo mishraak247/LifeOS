@@ -1,4 +1,4 @@
-import { Archive, DatabaseBackup, HardDrive, Info, SlidersHorizontal, Sun, UserRound } from 'lucide-react'
+import { Archive, DatabaseBackup, Download, HardDrive, Info, SlidersHorizontal, Sun, UserRound } from 'lucide-react'
 import { notebookTrashNoteIds } from '../db/trash-notebook'
 import { PlannerTrash } from './settings/PlannerTrash'
 import { deleteNoteDraft } from './living/draft'
@@ -17,7 +17,7 @@ const accents: Record<string, string> = { Sage: '#a6b69a', Lavender: '#c7bbdd', 
 const sections = [
   ['profile', 'Profile', UserRound], ['appearance', 'Appearance', Sun],
   ['planner-preferences', 'Planner preferences', SlidersHorizontal], ['navigation', 'Navigation', SlidersHorizontal], ['data', 'Data and backups', DatabaseBackup],
-  ['trash', 'Trash', Archive], ['storage', 'Storage', HardDrive], ['about', 'About LifeOS', Info],
+  ['trash', 'Trash', Archive], ['offline', 'Offline & installation', Download], ['storage', 'Storage', HardDrive], ['about', 'About LifeOS', Info],
 ] as const
 export function Settings() {
   const { state, write, setError } = usePlanner()
@@ -178,7 +178,7 @@ export function Settings() {
           <NavigationSettings />
           <div id="settings-data"><DataTools /></div>
           <NoteTrash />
-          <OfflineSettings />
+          <div className="settings-section-anchor" id="settings-offline"><OfflineSettings /></div>
           <Storage />
           <section id="settings-about" className="surface panel"><h2>About LifeOS</h2><p>Free, open-source, local-first planner. MIT license. No mandatory accounts, telemetry or paid APIs.</p><p className="hint">Browser storage and ordinary exports are not encrypted. Keep backups somewhere private.</p></section>
         </div>

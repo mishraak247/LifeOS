@@ -12,11 +12,15 @@ import { acceptTaskDateDrag, readTaskDateDrag } from './tasks/task-date-drag'
 import { canRescheduleTask, rescheduleTask } from './tasks/reschedule'
 import './planning-detail.css'
 import { EventEditor } from './EventEditor'
+import { CalendarMonthNavigation } from './CalendarMonthNavigation'
+import './calendar-ux.css'
 
 export function Calendar({ selected, today }: { selected: Date; today: Date }) {
   const { state, write, edit } = usePlanner()
   const [params, setParams] = useSearchParams()
   const [view, show] = useState('Agenda')
+  const [hideEmpty, setHideEmpty] = useState(false)
+  const [browse, setBrowse] = useState<{ selectedMonth: string; date: Date } | null>(null)
   const [query, search] = useState(''),
     [category, filter] = useState('')
   const [tasks, showTasks] = useState(true),
@@ -47,7 +51,10 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
       }
     }).filter((r) => supportedDate(r.day))
   }, [state, from, count])
-  const miniStart = dayKey(supportedDate(weekOf(month, first)[0]!) ? weekOf(month, first)[0]! : month)
+  const selectedMonth = key.slice(0, 7)
+  const miniMonth = browse?.selectedMonth === selectedMonth ? browse.date : month
+  const miniMonthKey = dayKey(miniMonth).slice(0, 7)
+  const miniStart = dayKey(supportedDate(weekOf(miniMonth, first)[0]!) ? weekOf(miniMonth, first)[0]! : miniMonth)
   const mini = Array.from({ length: 42 }, (_, n) => {
     const day = offsetDay(parseDay(miniStart)!, n),
       date = dayKey(day)
@@ -69,7 +76,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
   }).filter((r) => supportedDate(r.day))
   const selectedWeek = new Set(weekOf(selected, first).map(dayKey))
   const highlights = mini
-    .filter((d) => d.date.startsWith(key.slice(0, 7)))
+    .filter((d) => d.date.startsWith(miniMonthKey))
     .flatMap((d) => d.events.filter((e) => e.origin === d.date))
     .slice(0, 5)
   const go = (date: Date) => {
@@ -150,6 +157,8 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
       <div className="cal-layout">
         <aside className="calendar-sidebar">
           <div className="surface month-rail">
+            <CalendarMonthNavigation displayed={miniMonth} selected={selected}
+              onBrowse={date => setBrowse({ selectedMonth, date })} onReset={() => setBrowse(null)} />
             <div className="mini">
               {mini.slice(0, 7).map(({ day }) => (
                 <b key={day.getDay()}>{formatDate(day, { weekday: 'short' })}</b>
@@ -158,7 +167,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                 <button
                   key={date}
                   className={
-                    (selectedWeek.has(date) ? 'in-selected-week ' : '') + (day.getMonth() === selected.getMonth() ? '' : 'dim')
+                    (selectedWeek.has(date) ? 'in-selected-week ' : '') + (day.getMonth() === miniMonth.getMonth() ? '' : 'dim')
                   }
                   aria-label={day.getDate() + ' · Open ' + date}
                   aria-description={markers.length ? markers.join(', ') : undefined}
@@ -167,7 +176,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                   onDoubleClick={() => open({ date })}
                   onClick={() => {
                     go(day)
-                    show('Agenda')
+                    setBrowse(null)
                   }}
                 >
                   {day.getDate()}
@@ -180,7 +189,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
             </div>
           </div>
           <section className="surface panel highlights">
-            <div className="line"><h2>Monthly highlights</h2><button className="icon-button calendar-highlight-add" aria-label="Add monthly highlight" onClick={() => open({ date: key })}><Plus aria-hidden /></button></div>
+            <div className="line"><h2>Monthly highlights</h2><button className="icon-button calendar-highlight-add" aria-label="Add monthly highlight" onClick={() => open({ date: miniMonthKey === selectedMonth ? key : dayKey(miniMonth) })}><Plus aria-hidden /></button></div>
             {highlights.length ? (
               highlights.map(({ event: e, origin }) => (
                 <button key={e.id + origin} onClick={() => open({ date: origin, item: e })}>
@@ -195,7 +204,11 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
         <div className={'calendar ' + view} aria-label={view === 'Agenda' ? 'Weekly agenda' : view + ' calendar'}>
           {view === 'Agenda' && days.length > 0 && <div className="surface panel calendar-agenda-summary">
             <h2>{formatDate(days[0]!.day, { month: 'short', day: 'numeric' })} – {formatDate(days.at(-1)!.day, { month: 'short', day: 'numeric' })}</h2>
-            <small>Weekly agenda</small>
+            <div className="calendar-agenda-actions">
+              <small>Weekly agenda</small>
+              <label className="choice"><input type="checkbox" checked={hideEmpty} onChange={event => setHideEmpty(event.target.checked)} />Hide empty days</label>
+            </div>
+            {hideEmpty && <p className="hint">Days without matching items are hidden. The selected date stays available for planning.</p>}
           </div>}
           {days.map(({ day, date, events, rows, habits }) => {
             const entries = events.filter(
@@ -213,6 +226,9 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
             )
             const goals = state.goals.filter(g => g.status === 'Active' && g.deadline === date && matches(g.title))
             const alerts = reminders ? remindersForDay(state.reminders, date).filter(r => matches(r.title, r.notes)) : []
+            const empty = !trips.length && !entries.length && !visible.length && !routines.length &&
+              !deadlines.length && !goals.length && !alerts.length
+            if (view === 'Agenda' && hideEmpty && empty && date !== key) return null
             return (
               <section
                 key={date}
@@ -323,14 +339,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                     {h.title}
                   </label>
                 ))}
-                {!trips.length &&
-                  !entries.length &&
-                  !visible.length &&
-                  !routines.length &&
-                  !deadlines.length &&
-                  !goals.length &&
-                  !alerts.length &&
-                  view !== 'Month' && <small>Open day</small>}
+                {empty && view !== 'Month' && <small>{hideEmpty && (query.trim() || category) ? 'No matching items' : 'Open day'}</small>}
               </section>
             )
           })}

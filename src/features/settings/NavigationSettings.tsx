@@ -28,7 +28,7 @@ export function NavigationSettings() {
     setRows(next)
     setStatus(`Moved ${selected.label || navigationGroups[group].find(([id]) => id === selected.id)?.[1]} to position ${to+1}. Save to apply.`)
   }
-  return <section id="settings-navigation" className="surface panel editor">
+  return <section id="settings-navigation" className="surface panel settings-navigation-panel">
     <h2>Navigation</h2>
     <p className="hint">Customize the link names, order and visibility within a group. This affects menus, not routes or records. Rules, Settings and each group’s first page stay available. These preferences live in this browser and are not included in planner backups.</p>
     <form onSubmit={event => {

@@ -1,3 +1,4 @@
+import mealBowl from '../../art/meal-bowl.svg'
 import { useState } from 'react'
 import { ShoppingBasket } from 'lucide-react'
 import { usePlanner } from '../../app/planner'
@@ -65,7 +66,12 @@ export function MealIngredients({ meals, days }: { meals: Meal[]; days: string[]
         <ul>
           {all.map((row) => <li key={JSON.stringify([row.title, row.unit])}>{row.title} · {row.quantity} {row.unit}</li>)}
         </ul>
-      ) : <p>Link recipes to your meals to see ingredients for the selected week.</p>}
+      ) : (
+        <div className="flow">
+          <img src={mealBowl} alt="" width={72} height={57} decoding="async" />
+          <p>Link recipes to your meals to see ingredients for the selected week.</p>
+        </div>
+      )}
       {!!all.length && !lists.length && <p>Create an active grocery list before sending ingredients.</p>}
       <div role="status" className={done ? '' : 'sr-only'}>{done}</div>
       {open && (

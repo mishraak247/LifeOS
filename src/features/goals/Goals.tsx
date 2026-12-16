@@ -1,3 +1,4 @@
+import goalTrail from '../../art/goal-trail.svg'
 import { moveToTrash } from '../../db/trash'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -76,7 +77,7 @@ export function Goals({ selected }: {selected:Date}) {
     <div className="surface panel goal-summary"><div><small>Active goals</small><strong>{active}</strong></div><div><small>Completed goals</small><strong>{complete}</strong></div><div><small>Milestones reached</small><strong>{state.goals.reduce((n,g)=>n+progress(g).done,0)}</strong></div></div>
     <div className="bar goal-filters"><div className="switches">{['All',...statuses].map(s=><button key={s} aria-pressed={filter===s} onClick={()=>setFilter(s)}>{s}</button>)}</div><input type="search" aria-label="Search goals" placeholder="Search goals" value={query} onChange={e=>setQuery(e.target.value)}/>{focus&&<Link className="button" to="/goals">All goals</Link>}</div>
     <p role="status" className="hint">{milestoneSave==='saving'?'Saving milestone…':milestoneSave==='saved'?'Milestone saved locally.':milestoneSave==='failed'?'Milestone was not saved.':''}</p>
-    {!visible.length&&<div className="surface empty"><p>No matching goals. Add a goal or change the filter.</p></div>}
+    {!visible.length&&<div className="surface empty"><img src={goalTrail} alt="" width={96} height={76} decoding="async"/><p>No matching goals. Add a goal or change the filter.</p></div>}
     <div className="tiles goal-grid">{visible.map(g=>{const p=progress(g)
       const taskIds=new Set(g.taskIds)
       const projectIds=new Set(state.tasks.filter(t=>taskIds.has(t.id)).map(t=>t.projectId).filter(Boolean))

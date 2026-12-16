@@ -1,0 +1,13 @@
+.calendar-mini-navigation,
+.calendar-agenda-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .4rem;
+}
+.calendar-mini-navigation { margin-bottom: .35rem; }
+.calendar-mini-navigation .icon-button { flex: none; }
+.calendar-mini-navigation .icon-button:disabled { opacity: .45; }
+.calendar-detail .mini-return { width: 100%; margin-block-end: .35rem; }
+.calendar-agenda-summary > .hint { margin-block-end: 0; }
