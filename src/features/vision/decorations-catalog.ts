@@ -4,6 +4,8 @@ export const decorations = {
   'leaf-sprig': { title: 'Leaf sprig', color: '#608360', width: 116, height: 132 },
   'pressed-flower': { title: 'Pressed flower', color: '#bd7b91', width: 122, height: 122 },
   'daisy': { title: 'Daisy', color: '#e0bd78', width: 110, height: 110 },
+  'kraft-tag': { title: 'Kraft tag', color: '#c39568', width: 108, height: 118 },
+  'paper-scrap': { title: 'Torn paper scrap', color: '#dbccb4', width: 142, height: 115 },
   'music-note': { title: 'Music note', color: '#566582', width: 88, height: 106 },
 } as const
 export type Decoration = keyof typeof decorations

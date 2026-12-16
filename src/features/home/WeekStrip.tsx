@@ -14,7 +14,7 @@ import {
   supportedDate,
   weekOf,
 } from '../../lib/date'
-import { countItems, type PlanForDay } from './day'
+import { countItems, progressFor, type PlanForDay } from './day'
 
 interface Props {
   selected: Date
@@ -32,12 +32,14 @@ export function WeekStrip({ selected, today, planFor }: Props) {
   }
   const previous = offsetDay(selected, -7)
   const next = offsetDay(selected, 7)
+  const days = weekOf(selected, { Sunday: 0, Monday: 1, Saturday: 6 }[state.settings.weekStart])
+  const range = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', calendar: 'gregory' }).formatRange(days[0]!, days[6]!)
   return (
     <section className="week-strip" aria-label="Choose a day">
       <div className="week-tools">
         <h2>
           <button className="month" aria-haspopup="dialog" onClick={() => setPicking(true)}>
-            {formatDate(selected, { month: 'long', year: 'numeric' })}
+            <span>{formatDate(selected, { month: 'long', year: 'numeric' })}<small className="week-range" aria-hidden>{range}</small></span>
             <ChevronDown aria-hidden="true" />
           </button>
         </h2>
@@ -75,24 +77,32 @@ export function WeekStrip({ selected, today, planFor }: Props) {
         </div>
       </div>
       <div className="days">
-        {weekOf(selected, { Sunday: 0, Monday: 1, Saturday: 6 }[state.settings.weekStart]).map((day) => {
+        {days.map((day) => {
           const key = dayKey(day)
           const current = key === dayKey(today)
-          const count = countItems(planFor(day))
+          const plan = planFor(day)
+          const count = countItems(plan)
+          const { percent, done, total } = progressFor(plan)
           return (
             <button
               key={key}
               className="day"
               aria-pressed={key === dayKey(selected)}
               aria-description={
-                longDate(day) + (count ? ', ' + count + (count === 1 ? ' item' : ' items') : '')
+                longDate(day) + (count ? ', ' + count + (count === 1 ? ' item' : ' items') : '') + (total ? ', ' + done + ' of ' + total + ' complete' : '')
               }
               aria-current={current ? 'date' : undefined}
               disabled={!supportedDate(day)}
               onClick={() => select(day)}
             >
               <span className="weekday">{formatDate(day, { weekday: 'short' })}</span>
-              <span className="day-number">{formatDate(day, { day: 'numeric' })}</span>
+              <span className="day-number">
+                {percent !== null && <svg className="day-ring" viewBox="0 0 32 32" aria-hidden="true">
+                  <circle cx="16" cy="16" r="14" />
+                  {percent > 0 && <circle className="day-ring-value" cx="16" cy="16" r="14" pathLength="100" strokeDasharray={percent + ' 100'} transform="rotate(-90 16 16)" />}
+                </svg>}
+                {formatDate(day, { day: 'numeric' })}
+              </span>
               {count > 0 && <span className="item-dot" />}
             </button>
           )

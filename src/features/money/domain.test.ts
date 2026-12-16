@@ -32,3 +32,21 @@ describe('money arithmetic', () => {
     expect(due.map(r => r.date)).toEqual(['2026-01-31', '2026-02-01'])
   })
 })
+
+describe('money reference reporting', () => {
+  it('buckets actual amounts by a clipped calendar week and preserves currency', async () => {
+    const { comparisonBands } = await import('./domain')
+    const rows = comparisonBands([income, payment, { ...income, currency: 'USD' }], '2026-02-01', '2026-02-28', 'INR', 'week', 1)
+    expect(rows[0]).toEqual({ from: '2026-02-01', to: '2026-02-01', income: income.amount, spending: 0 })
+    expect(rows.at(-1)).toEqual({ from: '2026-02-23', to: '2026-02-28', income: 0, spending: payment.amount })
+  })
+  it('distinguishes due and paid states and only allows ends preserving the original occurrence', async () => {
+    const { dueStatus, paymentKeepsOccurrence } = await import('./domain')
+    expect(dueStatus('2026-02-08','2026-02-01',false)).toBe('Due soon')
+    expect(dueStatus('2026-01-31','2026-02-01',false)).toBe('Overdue')
+    expect(dueStatus('2026-01-31','2026-02-01',true)).toBe('Paid')
+    expect(paymentKeepsOccurrence(bill,{...bill,end:'2026-02-27'},'2026-02')).toBe(false)
+    expect(paymentKeepsOccurrence(bill,{...bill,end:'2026-02-28'},'2026-02')).toBe(true)
+    expect(paymentKeepsOccurrence(bill,{...bill,currency:'USD'},'2026-02')).toBe(false)
+  })
+})

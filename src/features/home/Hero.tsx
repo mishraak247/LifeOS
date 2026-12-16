@@ -18,6 +18,7 @@ export function Hero({ selected, today, plan }: Props) {
   const { settings } = state
   const ratios = progressBreakdown(plan)
   const hour = today.getHours()
+  const label = settings.dayNames?.[selected.getDay()]?.trim()
   return (
     <section className="hero surface" aria-labelledby="greeting">
       <Landscape percent={percent} />
@@ -34,6 +35,7 @@ export function Hero({ selected, today, plan }: Props) {
         <time dateTime={dayKey(selected)} aria-live="polite">
           {prettyDate(selected, settings)}
         </time>
+        {label && <p className="hero-day-label">{label}</p>}
       </div>
       <div className="progress" role="status">
         <div className="progress-dial">
@@ -58,7 +60,7 @@ export function Hero({ selected, today, plan }: Props) {
           <p>{total ? done + ' of ' + total + ' complete' : 'No items yet'}</p>
           {!!total && (
             <div className="ratios">
-              {ratios.map(r => <span key={r.category}>{r.category} {r.done}/{r.total}</span>)}
+              {ratios.map(r => <span key={r.category} data-category={r.category}><i aria-hidden="true" />{r.category}<b>{r.done}/{r.total}</b></span>)}
             </div>
           )}
         </div>

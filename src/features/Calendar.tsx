@@ -7,6 +7,10 @@ import { scheduled, type Appointment } from '../db/schema'
 import { calendarDay, moveEvent, checkHabit } from './modules'
 import { rowsFor, prettyTime, toggle } from './tasks/domain'
 import { reminderClock, remindersForDay } from './productivity/domain'
+import { TaskMove } from './tasks/TaskMove'
+import { acceptTaskDateDrag, readTaskDateDrag } from './tasks/task-date-drag'
+import { canRescheduleTask, rescheduleTask } from './tasks/reschedule'
+import './planning-detail.css'
 import { EventEditor } from './EventEditor'
 
 export function Calendar({ selected, today }: { selected: Date; today: Date }) {
@@ -44,27 +48,26 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
     }).filter((r) => supportedDate(r.day))
   }, [state, from, count])
   const miniStart = dayKey(supportedDate(weekOf(month, first)[0]!) ? weekOf(month, first)[0]! : month)
-  const mini = useMemo(
-    () =>
-      Array.from({ length: 42 }, (_, n) => {
-        const day = offsetDay(parseDay(miniStart)!, n),
-          date = dayKey(day)
-        const events = calendarDay(state, date)
-        return {
-          date,
-          day,
-          events,
-          marked:
-            state.goals.some(g => g.status === 'Active' && g.deadline === date) ||
-            remindersForDay(state.reminders, date).length ||
-            state.lists.some((l) => l.date === date && !l.archived) ||
-            events.length ||
-            rowsFor(state, date).length ||
-            state.habits.some((h) => scheduled(h, date)),
-        }
-      }).filter((r) => supportedDate(r.day)),
-    [miniStart, state],
-  )
+  const mini = Array.from({ length: 42 }, (_, n) => {
+    const day = offsetDay(parseDay(miniStart)!, n),
+      date = dayKey(day)
+    const events = calendarDay(state, date)
+    return {
+      date,
+      day,
+      events,
+      markers: [
+        events.length ? 'Event' : '',
+        rowsFor(state, date).length ? 'Task' : '',
+        remindersForDay(state.reminders, date).length ? 'Reminder' : '',
+        state.goals.some(g => g.status === 'Active' && g.deadline === date) ||
+        state.projects.some(p => p.status !== 'Archived' && p.deadline === date) ||
+        state.lists.some(l => l.date === date && !l.archived) ||
+        state.habits.some(h => scheduled(h, date)) ? 'Other' : '',
+      ].filter(Boolean),
+    }
+  }).filter((r) => supportedDate(r.day))
+  const selectedWeek = new Set(weekOf(selected, first).map(dayKey))
   const highlights = mini
     .filter((d) => d.date.startsWith(key.slice(0, 7)))
     .flatMap((d) => d.events.filter((e) => e.origin === d.date))
@@ -81,7 +84,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
   }
   const matches = (...parts: string[]) => parts.join(' ').toLowerCase().includes(query.toLowerCase().trim())
   return (
-    <section>
+    <section className="calendar-detail">
       <div className="page-title">
         <h1>Calendar</h1>
         <button className="button dark" onClick={() => open({ date: key })}>
@@ -145,33 +148,39 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
         </label>
       </div>
       <div className="cal-layout">
-        <aside>
+        <aside className="calendar-sidebar">
           <div className="surface month-rail">
             <div className="mini">
               {mini.slice(0, 7).map(({ day }) => (
                 <b key={day.getDay()}>{formatDate(day, { weekday: 'short' })}</b>
               ))}
-              {mini.map(({ date, day, marked }) => (
+              {mini.map(({ date, day, markers }) => (
                 <button
                   key={date}
                   className={
-                    (marked ? 'marked ' : '') + (day.getMonth() === selected.getMonth() ? '' : 'dim')
+                    (selectedWeek.has(date) ? 'in-selected-week ' : '') + (day.getMonth() === selected.getMonth() ? '' : 'dim')
                   }
                   aria-label={day.getDate() + ' · Open ' + date}
+                  aria-description={markers.length ? markers.join(', ') : undefined}
+                  aria-current={date === dayKey(today) ? 'date' : undefined}
                   aria-pressed={key === date}
+                  onDoubleClick={() => open({ date })}
                   onClick={() => {
                     go(day)
                     show('Agenda')
                   }}
                 >
                   {day.getDate()}
+                  <span className="calendar-day-markers" aria-hidden>{markers.map(m => <i key={m} data-kind={m} />)}</span>
                 </button>
               ))}
             </div>
-            <small>• Planned day</small>
+            <div className="calendar-legend" aria-label="Calendar indicators">
+              {['Event', 'Task', 'Reminder', 'Other'].map(m => <small key={m}><i aria-hidden data-kind={m} />{m}</small>)}
+            </div>
           </div>
           <section className="surface panel highlights">
-            <h2>Monthly highlights</h2>
+            <div className="line"><h2>Monthly highlights</h2><button className="icon-button calendar-highlight-add" aria-label="Add monthly highlight" onClick={() => open({ date: key })}><Plus aria-hidden /></button></div>
             {highlights.length ? (
               highlights.map(({ event: e, origin }) => (
                 <button key={e.id + origin} onClick={() => open({ date: origin, item: e })}>
@@ -183,7 +192,11 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
             )}
           </section>
         </aside>
-        <div className={'calendar ' + view}>
+        <div className={'calendar ' + view} aria-label={view === 'Agenda' ? 'Weekly agenda' : view + ' calendar'}>
+          {view === 'Agenda' && days.length > 0 && <div className="surface panel calendar-agenda-summary">
+            <h2>{formatDate(days[0]!.day, { month: 'short', day: 'numeric' })} – {formatDate(days.at(-1)!.day, { month: 'short', day: 'numeric' })}</h2>
+            <small>Weekly agenda</small>
+          </div>}
           {days.map(({ day, date, events, rows, habits }) => {
             const entries = events.filter(
               ({ event: e }) =>
@@ -209,9 +222,19 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                   (date === key ? 'selected ' : '') +
                   (view === 'Month' && day.getMonth() !== month.getMonth() ? 'outside' : '')
                 }
-                onDragOver={(e) => e.preventDefault()}
+                onDoubleClick={(e) => {
+                  if (e.target === e.currentTarget) open({ date })
+                }}
+                onDragOver={(e) => {
+                  if (!acceptTaskDateDrag(e) && e.dataTransfer.types.includes('application/x-event')) e.preventDefault()
+                }}
                 onDrop={(e) => {
                   e.preventDefault()
+                  const taskDrag = readTaskDateDrag(e)
+                  if (taskDrag) {
+                    if (taskDrag[1] !== date) void write(s => rescheduleTask(s, ...taskDrag, date))
+                    return
+                  }
                   const [id, origin] = e.dataTransfer.getData('application/x-event').split('|')
                   if (id && origin && state.events.some((evt) => evt.id === id))
                     void write((s) => moveEvent(s, id, origin, date))
@@ -287,6 +310,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
                     <button className={r.completed ? 'strike' : ''} onClick={() => edit({ row: r, date })}>
                       {prettyTime(r.task.time, state.settings)} {r.task.title}
                     </button>
+                    {canRescheduleTask(state, r.task) && <TaskMove key={r.date} row={r} />}
                   </div>
                 ))}
                 {routines.map((h) => (
@@ -314,7 +338,7 @@ export function Calendar({ selected, today }: { selected: Date; today: Date }) {
       </div>
       <p className="hint">
         Choose + on any day to plan a block. Drag an event to another date or open it and choose Move.
-        Overlapping blocks stack in time order.
+        For unfinished one-time tasks, drag the Move to date handle or open it to choose a date. Recurring tasks keep their original schedules.
       </p>
       {editor && (
         <EventEditor

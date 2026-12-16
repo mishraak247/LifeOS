@@ -43,6 +43,13 @@ export function ChoiceTrackers({ selected, archived }: { selected: Date; archive
           id: crypto.randomUUID(), title: '', kind: 'Choice', options: [''], logs: [], archived: false,
         })}>+ New choice tracker</button>}
       </div>
+      {!archived && <div className="surface panel health-preset-group" role="group" aria-label="Choice tracker presets">
+        <p>Start with an editable preset</p>
+        <div className="actions">
+          <button className="button" onClick={() => open({ id: crypto.randomUUID(), title: 'Mood', kind: 'Choice', options: ['Heavy', 'Low', 'Okay', 'Good', 'Great'], logs: [], archived: false })}>Mood</button>
+          <button className="button" onClick={() => open({ id: crypto.randomUUID(), title: 'Energy', kind: 'Choice', options: ['1', '2', '3', '4', '5'], logs: [], archived: false })}>Energy</button>
+        </div>
+      </div>}
       <p className="sr-only" role="status">{saved}</p>
       <div className="health-grid">
         {rows.map(tracker => {

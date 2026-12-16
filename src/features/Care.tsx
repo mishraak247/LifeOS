@@ -1,7 +1,7 @@
 import { ArchiveTrashButton } from '../components/ArchiveTrashButton'
 import { HabitMatrix } from './health/HabitMatrix'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Plus } from 'lucide-react'
 import { usePlanner } from '../app/planner'
 import { scheduled, type Habit } from '../db/schema'
@@ -243,7 +243,14 @@ export function Care({ selected, today, section }: { selected: Date; today: Date
       item.archived = archived
     })
   }
-  if (params.has('products')) return <Products />
+  const showingProducts = params.has('products')
+  const careViews = <nav className="actions care-view-nav" aria-label="Self-care views">
+    <Link to={'/care?date='+key} className={'button '+(!showingProducts?'dark':'')} aria-current={!showingProducts?'page':undefined}>Routine</Link>
+    <Link to={'/care?date='+key+'&products=1'} className={'button '+(showingProducts?'dark':'')} aria-current={showingProducts?'page':undefined}>Products</Link>
+  </nav>
+  if (showingProducts) return <>{careViews}<Products /></>
+  const scheduledHere = habits.filter(h=>scheduled(h,key))
+  const completedHere = scheduledHere.filter(h=>history.get(h.id)?.has(key)).length
   return (
     <section>
       <div className="page-title">
@@ -253,6 +260,10 @@ export function Care({ selected, today, section }: { selected: Date; today: Date
           Add {section === 'Morning' ? 'routine' : section.toLowerCase()}
         </button>
       </div>
+      {section === 'Morning' && <>
+        {careViews}
+        {!archive && <p className="hint">{completedHere} of {scheduledHere.length} scheduled care routines complete</p>}
+      </>}
       <div className="bar">
         <input
           aria-label="Care date"
@@ -272,6 +283,11 @@ export function Care({ selected, today, section }: { selected: Date; today: Date
           Archived
         </label>
       </div>
+      {section === 'Morning' && <div className="actions care-week-actions" role="group" aria-label="Care week navigation">
+        <button type="button" className="button" onClick={()=>go(offsetDay(selected,-7))}>Previous week</button>
+        <button type="button" className="button" onClick={()=>go(today)}>Today</button>
+        <button type="button" className="button" onClick={()=>go(offsetDay(selected,7))}>Next week</button>
+      </div>}
       <div className="days care-week">
         {weekOf(selected, first).map((day) => (
           <button

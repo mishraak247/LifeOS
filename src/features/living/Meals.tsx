@@ -8,13 +8,15 @@ import type { Meal } from '../../db/living'
 import { dayKey, formatDate, offsetDay, weekOf } from '../../lib/date'
 import { copyDays, makeMeal, mealSlotKey, normalize } from './domain'
 import { shift } from '../modules'
+import { MealIngredients } from './MealIngredients'
 const defaults = ['Breakfast', 'Lunch', 'Dinner', 'Snack']
 export function Meals({ selected, embedded = false }: { selected: Date; embedded?: boolean }) {
   const { state, write, error, setError } = usePlanner()
   const [day, go] = useState(selected),
     [meal, edit] = useState<Meal>(),
     [copy, choose] = useState<string[]>([]),
-    [target, setTarget] = useState('')
+    [target, setTarget] = useState(''),
+    [copyStatus, setCopyStatus] = useState<'idle' | 'saving' | 'saved'>('idle')
   const days = weekOf(day, { Monday: 1, Sunday: 0, Saturday: 6 }[state.settings.weekStart])
   const keys = days.map(dayKey),
     week = state.meals.filter((m) => keys.includes(m.date)),
@@ -40,7 +42,9 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
       void upsert({ ...m, date, slot: slot ?? m.slot })
     }
   }
-  function duplicate(source: string[], delta: number, stay = false) {
+  async function duplicate(source: string[], delta: number, stay = false) {
+    if (copyStatus === 'saving') return
+    setCopyStatus('idle')
     const rows = state.meals.filter((m) => source.includes(m.date))
     if (!rows.length) {
       setError('There are no meals to copy for those days.')
@@ -52,15 +56,17 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
       !confirm('Replace meals in occupied destination slots? Cancel leaves this plan unchanged.')
     )
       return
-    void write((s) => copyDays(s, source, delta, true)).then((ok) => {
-      if (ok) {
-        choose([])
-        setTarget('')
-        if (!stay) go(offsetDay(day, delta))
-      }
-    })
+    setCopyStatus('saving')
+    const ok = await write((s) => copyDays(s, source, delta, true))
+    setCopyStatus(ok ? 'saved' : 'idle')
+    if (ok) {
+      choose([])
+      setTarget('')
+      if (!stay) go(offsetDay(day, delta))
+    }
   }
   function move(days: number) {
+    setCopyStatus('idle')
     go(offsetDay(day, days))
     choose([])
   }
@@ -78,18 +84,20 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         </button>
       </div>
       <div className="flow week-tools">
-        <button className="icon-button" aria-label="Previous week" onClick={() => move(-7)}>
+        <button className="icon-button" aria-label="Previous week" disabled={copyStatus === 'saving'} onClick={() => move(-7)}>
           <ChevronLeft />
         </button>
         <strong>
           {short(days[0]!)} – {short(days[6]!)}, {days[6]!.getFullYear()}
         </strong>
-        <button className="icon-button" aria-label="Next week" onClick={() => move(7)}>
+        <button className="icon-button" aria-label="Next week" disabled={copyStatus === 'saving'} onClick={() => move(7)}>
           <ChevronRight />
         </button>
         <button
           className="text-button"
+          disabled={copyStatus === 'saving'}
           onClick={() => {
+            setCopyStatus('idle')
             go(new Date())
             choose([])
             requestAnimationFrame(() =>
@@ -103,7 +111,9 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         </button>
         <button
           className="button"
+          disabled={copyStatus === 'saving'}
           onClick={() => {
+            setCopyStatus('idle')
             go(new Date())
             choose([])
           }}
@@ -112,6 +122,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         </button>
         <button
           className="button"
+          disabled={copyStatus === 'saving'}
           onClick={() =>
             duplicate(
               keys.map((k) => shift(k, -7)),
@@ -124,7 +135,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         </button>
         <button
           className="text-button danger"
-          disabled={!week.length}
+          disabled={!week.length || copyStatus === 'saving'}
           onClick={() => {
             if (confirm('Clear all meals in this week?'))
               void write((s) => {
@@ -135,6 +146,9 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
           Clear week
         </button>
       </div>
+      <div role="status" className={copyStatus === 'idle' ? 'sr-only' : undefined}>
+        {copyStatus === 'saving' ? 'Copying meals…' : copyStatus === 'saved' ? 'Meals copied and saved.' : ''}
+      </div>
       {!!copy.length && (
         <div className="flow">
           <label>
@@ -143,7 +157,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
           </label>
           <button
             className="button"
-            disabled={!target || target === copy[0]}
+            disabled={copyStatus === 'saving' || !target || target === copy[0]}
             onClick={() => duplicate(copy, (Date.parse(target) - Date.parse(copy[0]!)) / 86400000)}
           >
             Copy selected days
@@ -175,6 +189,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
                   type="checkbox"
                   aria-label={'Select ' + date}
                   checked={copy.includes(date)}
+                  disabled={copyStatus === 'saving'}
                   onChange={() =>
                     choose(keys.filter((k) => (k === date ? !copy.includes(k) : copy.includes(k))))
                   }
@@ -227,6 +242,7 @@ export function Meals({ selected, embedded = false }: { selected: Date; embedded
         })}
       </div>
       <small>Check days to copy them. Open a meal to move it by date or change its slot.</small>
+      <MealIngredients key={keys[0]} meals={week} days={keys} />
       {meal && (
         <Dialog title={exists ? 'Edit meal' : 'Plan meal'} onDismiss={close}>
           <form

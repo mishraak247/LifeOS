@@ -1,3 +1,5 @@
+import { dayKey, offsetDay, parseDay, supportedDate } from '../../lib/date'
+
 // Monetary arithmetic uses integer minor units. No currency conversion or network calls.
 export const currencies = ['INR', 'USD', 'EUR', 'GBP'] as const
 export type Currency = (typeof currencies)[number]
@@ -41,4 +43,44 @@ export function summarize(entries: MoneyEntry[], bills: Bill[], from: string, to
   })).sort((a, b) => a.date.localeCompare(b.date))
   const outstanding = due.filter(x => !x.paid).reduce((s, x) => s + x.bill.amount, 0)
   return { actual, income, spent, balance: income - spent, outstanding, available: income - spent - outstanding, due, categories: [...categories].sort((a, b) => b[1] - a[1]) }
+}
+
+export function paymentKeepsOccurrence(previous: Bill, next: Bill, month: string, originalDue = billDue(previous, month)) {
+  return originalDue !== null && previous.currency === next.currency && previous.start === next.start
+    && previous.monthly === next.monthly && originalDue === billDue(next, month)
+}
+
+export function dueStatus(due: string, today: string, paid: boolean) {
+  if (paid) return 'Paid'
+  if (due < today) return 'Overdue'
+  if (due === today) return 'Due today'
+  const start = parseDay(today)
+  // ISO Gregorian day keys sort in Local calendar order. Do not use milliseconds across DST.
+  if (!start) return 'Upcoming'
+  const cutoff = offsetDay(start, 7)
+  return due <= (supportedDate(cutoff) ? dayKey(cutoff) : '9999-12-31') ? 'Due soon' : 'Upcoming'
+}
+
+export function comparisonBands(entries: MoneyEntry[], from: string, to: string, currency: Currency, unit: 'day' | 'week', weekStart: number) {
+  const start = parseDay(from), end = parseDay(to)
+  if (!start || !end || from > to) return []
+  const buckets: { from: string; to: string; income: number; spending: number }[] = []
+  const index = new Map<string, number>()
+  // The UI reports at most a calendar month. Clip first and last week to the selected period.
+  for (let i = 0; i < 31; i++) {
+    const date = offsetDay(start, i)
+    if (date > end) break
+    const key = dayKey(date)
+    if (i === 0 || unit === 'day' || date.getDay() === weekStart) buckets.push({ from: key, to: key, income: 0, spending: 0 })
+    buckets.at(-1)!.to = key
+    index.set(key, buckets.length - 1)
+  }
+  for (const row of entries) {
+    const bucket = index.get(row.date)
+    if (row.currency !== currency || bucket === undefined) continue
+    const band = buckets[bucket]!
+    if (row.kind === 'income') band.income += row.amount
+    else band.spending += row.amount
+  }
+  return buckets
 }

@@ -10,7 +10,7 @@ import { TaskList } from '../tasks/TaskList'
 import { useId, useState, type ReactNode } from 'react'
 import { CalendarDays, Check, ChevronDown, CircleCheckBig, Heart, type LucideIcon } from 'lucide-react'
 import { formatDate } from '../../lib/date'
-import type { CheckItem, DayPlan } from './day'
+import { progressBreakdown, type CheckItem, type DayPlan } from './day'
 import calendar from '../../art/calendar.svg'
 import list from '../../art/list.svg'
 import plant from '../../art/plant.svg'
@@ -192,8 +192,14 @@ export function DayCards({ plan, selected, today, upcoming }: { plan: DayPlan; s
     const cards: Record<DashboardWidget, ReactNode> = {
       priorities: priorityCard, schedule: scheduleCard, tasks: taskCard, care: careCard, upcoming,
     }
+    const summaries = progressBreakdown(plan).filter(row => row.category === 'Work' || row.category === 'Self-care')
     return <>
       {overdue}
+      {!!summaries.length && <section className="health-overview day-work-care" aria-label="Work and self-care summary">
+        {summaries.map(row => <Link key={row.category} className="surface" to={(row.category === 'Work' ? '/work' : '/care') + '?date=' + date}>
+          <span>{row.category}</span><strong>{row.done}/{row.total}</strong><small>{row.category === 'Work' ? 'Project tasks completed' : 'Daily items completed'}</small>
+        </Link>)}
+      </section>}
       {order ? (
         <div className="cards ordered-dashboard">
           {order.filter(widget => cards[widget] && !state.settings.hidden.includes(widget)).map(widget =>

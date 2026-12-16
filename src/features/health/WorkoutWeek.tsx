@@ -2,11 +2,12 @@ import type { WorkoutSession } from '../../db/health'
 import { dayKey, formatDate, offsetDay } from '../../lib/date'
 import { workoutWeek } from './workout-week'
 
-export function WorkoutWeek({ sessions, selected, first, onSelect }: {
+export function WorkoutWeek({ sessions, selected, first, onSelect, onLog }: {
   sessions: readonly WorkoutSession[]
   selected: Date
   first: number
   onSelect: (date: string) => void
+  onLog?: (date: string) => void
 }) {
   const rows = workoutWeek(sessions, selected, first)
   const active = rows.filter(row => row.sessions > 0).length
@@ -34,6 +35,7 @@ export function WorkoutWeek({ sessions, selected, first, onSelect }: {
               <small><time dateTime={row.date}>{formatDate(row.day, { weekday: 'short', day: 'numeric' })}</time></small>
               <strong>{row.setsDone}/{row.setsTotal}</strong>
               <small>{status}</small>
+              {onLog && row.date <= dayKey(new Date()) && <button type="button" className="button workout-day-log" aria-label={'Log workout on ' + row.date} onClick={() => onLog(row.date)}>+</button>}
             </div>
           )
         })}

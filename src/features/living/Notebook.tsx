@@ -29,8 +29,10 @@ export function Notebook() {
   const titleRevision = useRef(0)
   const [titleSave, setTitleSave] = useState<{ id: string; message: string }>()
   const date = params.get('date')
-  const selectedDay = date && parseDay(date) ? date : dayKey(new Date())
-  const composingDayNote = params.get('compose') === 'day-note' && Boolean(date && parseDay(date))
+  const routeDay = date && parseDay(date) ? date : dayKey(new Date())
+  const [dayFilter, setDayFilter] = useState(routeDay)
+  const selectedDay = mode === 'Day notes' ? dayFilter : routeDay
+  const composingDayNote = mode === 'Day notes' || (params.get('compose') === 'day-note' && Boolean(date && parseDay(date)))
   const trash = mode === 'Trash'
   const owned = new Map(state.trash.flatMap(row => row.payload.kind === 'notebook-note' ? [[row.payload.noteId,row] as const] : []))
   const visibleNoteTrash = new Set(unexpiredTrash(state.trash).flatMap(row => row.payload.kind === 'notebook-note' ? [row.payload.noteId] : []))
@@ -188,6 +190,20 @@ export function Notebook() {
               <FolderPlus />
             </button>
           </div>
+          {mode === 'Day notes' && (
+            <label>
+              Day note date
+              <input
+                type="date"
+                value={selectedDay}
+                onChange={(e) => {
+                  if (!parseDay(e.target.value)) return
+                  setDayFilter(e.target.value)
+                  reset()
+                }}
+              />
+            </label>
+          )}
           <select
             aria-label="Folder navigation"
             value={folder}
@@ -266,7 +282,9 @@ export function Notebook() {
                 ? 'Trash is empty.'
                 : q
                   ? 'No matching notes.'
-                  : 'Start with a blank page or choose a template.'}
+                  : mode === 'Day notes'
+                    ? 'No notes for this date.'
+                    : 'Start with a blank page or choose a template.'}
             </p>
           </div>
         ) : trash ? (

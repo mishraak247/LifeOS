@@ -30,6 +30,17 @@ export function DecorationArt({ layer, decoration }: { layer: Layer; decoration:
       <circle cx="50" cy="50" r="13" fill={decoration === 'daisy' ? color : '#f3cb87'} />
       <circle cx="47" cy="47" r="3" fill="#fff" opacity=".55" />
     </>}
+    {decoration === 'kraft-tag' && <>
+      <path d="M52 9l34 20 2 58-71 2-2-58z" fill={color} stroke="#72624b" strokeOpacity=".5" strokeWidth="2"/>
+      <circle cx="50" cy="28" r="6" fill="#f8eee0" stroke="#9d7956" strokeWidth="1.5"/>
+      <path d="M49 27C39 19 35 3 48 5c9 2 8 16 2 22" fill="none" stroke="#705344" strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M28 62h44m-38 10h32" stroke="#584736" strokeWidth="1.5" strokeOpacity=".3"/>
+    </>}
+    {decoration === 'paper-scrap' && <>
+      <path d="M9 12l81-2 5 66-12-3-10 9-11-4-10 7-9-5-11 8-8-5-12 4z" fill={color}/>
+      <path d="M21 31h57M20 40h59M22 49h60M23 58h57" stroke="#4f4138" strokeWidth="1" strokeOpacity=".21"/>
+      <path d="M31 13l2 69" stroke="#913d47" strokeWidth=".8" strokeOpacity=".28"/>
+    </>}
     {decoration === 'music-note' && <>
       <path d="M41 73V20l40-9v48M42 31l38-9" fill="none" stroke={color} strokeWidth="8" strokeLinejoin="round" />
       <ellipse cx="31" cy="75" rx="15" ry="11" transform="rotate(-16 31 75)" fill={color} />

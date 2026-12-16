@@ -49,7 +49,7 @@ function Navigation({
             <ShoppingBag aria-hidden />
             Home &amp; Money
           </Link>
-          <Link className={notes ? 'chosen' : ''} onClick={onSelect} to="/notebook">
+          <Link className={notes ? 'chosen' : ''} onClick={onSelect} to={'/notebook' + search}>
             <Notebook aria-hidden />
             Notes
           </Link>

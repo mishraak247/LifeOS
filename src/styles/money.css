@@ -29,3 +29,21 @@
 .money-panel details summary { cursor:pointer; font-size:.9rem; color:var(--muted); }
 @media(max-width:1000px){.money-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.money-side{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.money-hero{grid-template-columns:1fr}.money-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.money-grid,.money-side{grid-template-columns:1fr}.money-unit{margin-left:0}.money-period h2{font-size:1rem}.money-hero{gap:14px}}
+
+.money-chips {display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.money-chip {display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;font-size:.8rem;white-space:normal;text-align:left;min-height:34px;}
+.money-chip[aria-pressed=true] {background:var(--wash);outline:1px solid currentColor;outline-offset:-1px;font-weight:700;}
+.money-swatch {width:9px;height:9px;flex:none;border-radius:50%;}
+.money-report-scope {font-size:.9rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;}
+.money-report-totals {grid-template-columns:repeat(3,minmax(0,1fr));}
+.money-report-bands {list-style:none;margin:0;padding:0;display:grid;gap:10px;}
+.money-report-bands li {display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,2fr));gap:8px 14px;align-items:center;border-top:1px solid var(--border);padding-top:10px;font-size:.87rem;}
+.money-report-bands li > div {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:7px;align-items:center;overflow-wrap:anywhere;}
+.money-report-bands .money-track {margin:0;}
+.report-bar-income {background:#72977d;}
+.report-bar-expense {background:#c58a62;}
+.money-bill-status {display:inline-block;margin-top:5px;padding:2px 7px;border-radius:999px;background:var(--wash);border:1px solid var(--border);font-size:.75rem;}
+.money-bill-status[data-status="Overdue"] {font-weight:700;}
+.money-payment-history {margin-top:7px;}
+.money-payment-history ul {padding-left:20px;margin-block:5px;display:grid;gap:7px;}
+@media(max-width:680px){.money-report-bands li{grid-template-columns:1fr;}.money-report-bands li>div{grid-template-columns:minmax(58px,auto) minmax(0,1fr) auto;}}

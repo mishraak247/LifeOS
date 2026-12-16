@@ -1,5 +1,7 @@
 import { DecorationArt } from './Decorations'
 import { StickerPicker } from './StickerPicker'
+import { TextPicker, type NewBoardText } from './TextPicker'
+import { textPresets } from './text-styles'
 import { decorationKeys, decorations, isDecoration, type Decoration } from './decorations-catalog'
 import { moveToTrash } from '../../db/trash'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -12,9 +14,10 @@ import { BOARD_WIDTH, BOARD_HEIGHT, angle, clamp, copySelection, duplicateBoard,
 
 type Snapshot = { board: Board; assets: Asset[] }
 type Drag = { layer: Layer; layers: Layer[]; ids: string[]; boardId: string; start: { x: number; y: number }; mode: 'move' | 'resize'; pointer: number }
-const label = (l: Layer) => l.kind === 'photo' ? 'Photo' : l.kind === 'text' || l.kind === 'note' ? l.text.slice(0, 35) || l.kind : l.kind === 'sticker' && isDecoration(l.text) ? decorations[l.text].title : l.kind
+const customSticker = 'lifeos:custom-sticker'
+const label = (l: Layer) => l.kind === 'photo' ? l.text === customSticker ? 'Custom sticker' : 'Photo' : l.kind === 'text' || l.kind === 'note' ? l.text.slice(0, 35) || l.kind : l.kind === 'sticker' && isDecoration(l.text) ? decorations[l.text].title : l.kind
 const colors = ['#efe8da', '#f9f5ed', '#d9e6d5', '#e7d4d5', '#dbe4ec', '#e7deed', '#f4dfa4', '#b8c9a3']
-function Photo({ asset, w, h }: { asset: Asset | undefined; w: number; h: number }) {
+function Photo({ asset, w, h, decal }: { asset: Asset | undefined; w: number; h: number; decal: boolean }) {
   const ref = useRef<SVGImageElement>(null)
   useEffect(() => {
     const node = ref.current
@@ -23,17 +26,13 @@ function Photo({ asset, w, h }: { asset: Asset | undefined; w: number; h: number
     node.setAttribute('href', url)
     return () => { node.removeAttribute('href'); URL.revokeObjectURL(url) }
   }, [asset])
+  if (decal) return <image ref={ref} data-asset={asset?.id} data-custom-sticker="true" width={w} height={h} preserveAspectRatio="xMidYMid meet"/>
   return <><rect width={w} height={h} rx={2} fill="#fffdf7" stroke="#d8cec0"/><image ref={ref} data-asset={asset?.id} x={8} y={8} width={Math.max(1,w-16)} height={Math.max(1,h-24)} preserveAspectRatio="xMidYMid slice"/></>
 }
 const materials = {
-  tape: [['', 'Classic'], ['stripe', 'Diagonal stripe'], ['dots', 'Polka dots']],
+  tape: [['', 'Classic'], ['stripe', 'Diagonal stripe'], ['dots', 'Polka dots'], ['linen', 'Linen washi']],
   pin: [['', 'Pushpin'], ['tack', 'Round tack'], ['diamond', 'Diamond']],
 } as const
-const textPresets = [
-  ['Ink headline', '#252225', 350, 105],
-  ['Sage caption', '#375c50', 225, 47],
-  ['Berry label', '#833653', 180, 40],
-] as const
 const frames = [
   ['default', 'Light gray (theme default)', undefined],
   ['sand', 'Warm sand', '#c5ac8c'],
@@ -52,11 +51,12 @@ function materialStyle(kind: keyof typeof materials, style: string) {
 }
 function Artwork({ layer: l, assets }: { layer: Layer; assets: Asset[] }) {
   const w = l.width, h = l.height
-  if (l.kind === 'photo') return <Photo asset={assets.find(a=>a.id===l.asset)} w={w} h={h}/>
+  if (l.kind === 'photo') return <Photo asset={assets.find(a=>a.id===l.asset)} w={w} h={h} decal={l.text===customSticker}/>
   if (l.kind === 'tape' && materialStyle('tape', l.text)) {
     const id = 'tape-pattern-' + l.id
     return <g data-material-style={l.text}><defs><pattern id={id} width={12} height={12} patternUnits="userSpaceOnUse">
       {l.text === 'dots' ? <circle cx={6} cy={6} r={2} fill="#fff" opacity=".65"/> :
+        l.text === 'linen' ? <><path d="M0 2h12M0 8h12" stroke="#fff" opacity=".5"/><path d="M4 0v12M10 0v12" stroke="#fff" opacity=".26"/></> :
         <path d="M-3 3L3 -3M0 12L12 0M9 15L15 9" stroke="#fff" strokeWidth={3} opacity=".44"/>}
     </pattern></defs><rect width={w} height={h} rx={2} fill={l.color} opacity=".85"/>
     <rect width={w} height={h} rx={2} fill={'url(#'+id+')'}/></g>
@@ -104,6 +104,7 @@ export function VisionBoard() {
   const [selected,setSelected]=useState(''),[zoom,setZoom]=useState(60),[pan,setPan]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[preview,setPreview]=useState<Layer[]|null>(null)
   const [batch,setBatch]=useState<string[]>([])
   const [inspectorOpen,setInspectorOpen]=useState(false)
+  const [textPicker,setTextPicker]=useState(false)
   const [stickerPicker,setStickerPicker]=useState(false)
   const [fitting,setFitting]=useState(true)
   const viewport=useRef<HTMLDivElement>(null)
@@ -159,18 +160,18 @@ export function VisionBoard() {
   function selectBoard(id:string){setBatch([]);setSelected('');setPast([]);setFuture([]);setParams({board:id})}
   async function create(copy=false){const next=copy&&board?duplicateBoard(board):newBoard('Vision board '+(state.visionBoards.length+1));if(await run(()=>write(s=>{s.visionBoards.push(next)})))selectBoard(next.id)}
   async function removeBoard(){if(!board||!window.confirm('Move this board and its layers to Trash for 30 days?'))return;const next=state.visionBoards.find(b=>b.id!==board.id);if(await run(()=>write(s=>moveToTrash(s,{kind:'vision-board',id:board.id},crypto.randomUUID())))){selectBoard(next?.id??'');setMessage('Board moved to Trash.')}}
-  async function add(kind:Kind,asset?:Asset,decoration?:Decoration,symbol?:string){
+  async function add(kind:Kind,asset?:Asset,decoration?:Decoration,symbol?:string,textStyle?:NewBoardText){
     if(!board||board.layers.length>=250)return false
     const base=newLayer(kind,board.layers.length,asset?.id)
     const style=decoration?decorations[decoration]:undefined
-    const next=style?{...base,color:style.color,width:style.width,height:style.height,text:decoration!}:symbol&&kind==='sticker'?{...base,text:symbol}:base
+    const next=textStyle&&kind==='text'?{...base,...textStyle}:symbol===customSticker&&kind==='photo'?{...base,width:120,height:120,text:customSticker}:style?{...base,color:style.color,width:style.width,height:style.height,text:decoration!}:symbol&&kind==='sticker'?{...base,text:symbol}:base
     if(!await replace({...board,layers:[...board.layers,next]},asset?[asset]:[]))return false
     setBatch([]);setSelected(next.id);return true
   }
-  async function image(file:File){if(!board||locked.current)return; // Hold the lock during decoding so concurrent edits cannot invalidate the target.
+  async function image(file:File,decal=false){if(!board||locked.current)return; // Hold the lock during decoding so concurrent edits cannot invalidate the target.
     locked.current=true;setBusy(true);setError('');let asset:Asset
     try{asset=await compress(file)}catch{setError('Choose a valid JPEG, PNG or WebP image under 10 MB.');return}finally{locked.current=false;setBusy(false)}
-    await add('photo',asset)
+    await add('photo',asset,undefined,decal?customSticker:undefined)
   }
   function patch(next:Layer){if(board)void replace({...board,layers:board.layers.map(l=>l.id===next.id?next:l)})}
   async function undo(redo=false){if(!board)return;const stack=redo?future:past, entry=stack.at(-1);if(!entry||entry.board.id!==board.id)return;const old=snapshot(board);if(await replace(entry.board,entry.assets,false)){if(redo){setFuture(f=>f.slice(0,-1));setPast(p=>[...p.slice(-19),old])}else{setPast(p=>p.slice(0,-1));setFuture(f=>[...f.slice(-19),old])}setSelected('');setBatch([])}}
@@ -245,6 +246,11 @@ export function VisionBoard() {
       <div className="surface vision-toolbar" aria-label="Canvas tools">
         <button className="button dark" disabled={busy} onClick={()=>upload.current?.click()}>＋ Photo</button><input ref={upload} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void image(f)}}/>
         {(['text','note','sticker','tape','pin'] as const).map(k=><button className="button" key={k} disabled={busy} onClick={()=>void add(k)}>{k==='note'?'Sticky note':k[0]!.toUpperCase()+k.slice(1)}</button>)}
+        <button type="button" className="button" disabled={busy||board.layers.length>=250} onClick={()=>setTextPicker(true)}>Text styles</button>
+        {textPicker&&<TextPicker onClose={()=>setTextPicker(false)} onChoose={value=>add('text',undefined,undefined,undefined,value)}/>}
+        <label className="button vision-sticker-upload">
+          Upload sticker<input aria-label="Upload sticker" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||board.layers.length>=250} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void image(file,true)}}/>
+        </label>
         <button type="button" className="button" disabled={busy||board.layers.length>=250} onClick={()=>setStickerPicker(true)}>Browse stickers</button>
         {stickerPicker&&<StickerPicker onClose={()=>setStickerPicker(false)} onChoose={value=>isDecoration(value)?add('sticker',undefined,value):add('sticker',undefined,undefined,value)}/>}
         <details className="vision-decoration-menu">
@@ -273,7 +279,7 @@ export function VisionBoard() {
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(1,-15)}>Rotate left 15°</button>
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(1,15)}>Rotate right 15°</button>
       </div>}<div className="vision-layers">{[...board.layers].reverse().map(l=><button key={l.id} aria-pressed={selected===l.id||batchIds.includes(l.id)} disabled={busy} onClick={()=>selectObject(l.id)}><span>{l.kind}</span>{label(l)}</button>)}{!board.layers.length&&<p>Add a photo or a note to begin.</p>}</div>
-      {layer&&<div className="vision-properties" key={layer.id+JSON.stringify(layer)}><h2>Edit {layer.kind}</h2>{(layer.kind==='text'||layer.kind==='note')&&<label>Text<textarea aria-label="Text" defaultValue={layer.text} maxLength={2000} disabled={busy} onBlur={e=>{if(e.target.value!==layer.text)patch({...layer,text:e.target.value})}}/></label>}{layer.kind==='sticker'&&<label>Sticker<select value={layer.text} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{stickers.map(s=><option key={s}>{s}</option>)}{decorationKeys.map(key=><option key={key} value={key}>{decorations[key].title}</option>)}</select></label>}{layer.kind==='text'&&<div className="vision-actions" role="group" aria-label="Text size and color presets">{textPresets.map(([title,color,width,height])=><button type="button" className="button" key={title} disabled={busy} onClick={()=>patch({...layer,color,width,height})}>{title}</button>)}</div>}{(layer.kind==='tape'||layer.kind==='pin')&&<label>{layer.kind==='tape'?'Tape style':'Pin style'}<select value={materialStyle(layer.kind,layer.text)} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{materials[layer.kind].map(([value,title])=><option key={title} value={value}>{title}</option>)}</select></label>}{layer.kind!=='photo'&&<label>Color <input type="color" value={layer.color} disabled={busy} onChange={e=>patch({...layer,color:e.target.value})}/></label>}<div className="vision-numbers">{(['x','y','width','height','rotation'] as const).map(k=><label key={k}>{k==='rotation'?'Rotation (°)':k}<input type="number" defaultValue={layer[k]} disabled={busy} onBlur={e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||!e.target.value){e.target.value=String(layer[k]);return}const v=k==='rotation'?angle(n):clamp(Math.round(n),k==='width'||k==='height'?24:0,k==='x'?BOARD_WIDTH-20:k==='y'?BOARD_HEIGHT-20:k==='width'?BOARD_WIDTH:BOARD_HEIGHT);if(v!==layer[k])patch({...layer,[k]:v});else e.target.value=String(v)}}/></label>)}</div><div className="vision-actions"><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,1)})}>Bring forward</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,-1)})}>Send back</button><button className="button" disabled={busy} onClick={()=>{const l={...moveLayer(layer,25,25),id:crypto.randomUUID()};void replace({...board,layers:[...board.layers,l]}).then(ok=>{if(ok)setSelected(l.id)})}}>Duplicate object</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:board.layers.filter(l=>l.id!==layer.id)}).then(ok=>{if(ok)setSelected('')})}>Delete object</button></div></div>}
+      {layer&&<div className="vision-properties" key={layer.id+JSON.stringify(layer)}><h2>Edit {layer.kind}</h2>{(layer.kind==='text'||layer.kind==='note')&&<label>Text<textarea aria-label="Text" defaultValue={layer.text} maxLength={2000} disabled={busy} onBlur={e=>{if(e.target.value!==layer.text)patch({...layer,text:e.target.value})}}/></label>}{layer.kind==='sticker'&&<label>Sticker<select value={layer.text} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{stickers.map(s=><option key={s}>{s}</option>)}{decorationKeys.map(key=><option key={key} value={key}>{decorations[key].title}</option>)}</select></label>}{layer.kind==='text'&&<div className="vision-actions" role="group" aria-label="Text size and color presets">{textPresets.map(({name:title,color,width,height})=><button type="button" className="button" key={title} disabled={busy} onClick={()=>patch({...layer,color,width,height})}>{title}</button>)}</div>}{(layer.kind==='tape'||layer.kind==='pin')&&<label>{layer.kind==='tape'?'Tape style':'Pin style'}<select value={materialStyle(layer.kind,layer.text)} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{materials[layer.kind].map(([value,title])=><option key={title} value={value}>{title}</option>)}</select></label>}{layer.kind!=='photo'&&<label>Color <input type="color" value={layer.color} disabled={busy} onChange={e=>patch({...layer,color:e.target.value})}/></label>}<div className="vision-numbers">{(['x','y','width','height','rotation'] as const).map(k=><label key={k}>{k==='rotation'?'Rotation (°)':k}<input type="number" defaultValue={layer[k]} disabled={busy} onBlur={e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||!e.target.value){e.target.value=String(layer[k]);return}const v=k==='rotation'?angle(n):clamp(Math.round(n),k==='width'||k==='height'?24:0,k==='x'?BOARD_WIDTH-20:k==='y'?BOARD_HEIGHT-20:k==='width'?BOARD_WIDTH:BOARD_HEIGHT);if(v!==layer[k])patch({...layer,[k]:v});else e.target.value=String(v)}}/></label>)}</div><div className="vision-actions"><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,1)})}>Bring forward</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,-1)})}>Send back</button><button className="button" disabled={busy} onClick={()=>{const l={...moveLayer(layer,25,25),id:crypto.randomUUID()};void replace({...board,layers:[...board.layers,l]}).then(ok=>{if(ok)setSelected(l.id)})}}>Duplicate object</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:board.layers.filter(l=>l.id!==layer.id)}).then(ok=>{if(ok)setSelected('')})}>Delete object</button></div></div>}
       </aside></div>
     </>}
   </section>

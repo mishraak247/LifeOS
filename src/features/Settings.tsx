@@ -26,6 +26,7 @@ export function Settings() {
   const [activeSection, setActiveSection] = useState<(typeof sections)[number][0]>('profile')
   const [widgetOrder, setWidgetOrder] = useState<DashboardWidget[]>(settings.widgetOrder ?? [...widgets])
   const [orderStatus, setOrderStatus] = useState('')
+  const widgetFieldset = useRef<HTMLFieldSetElement>(null)
   const orderFocus = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     if (orderFocus.current) {
@@ -141,7 +142,7 @@ export function Settings() {
             <section id="settings-planner-preferences" className="surface panel editor">
               <h2 className="wide">Planner preferences</h2>
               {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => <label key={key}>{fields[key]}<select name={key} defaultValue={settings[key]}>{preferences.shape[key].options.map((v) => <option key={v}>{v}</option>)}</select></label>)}
-              <fieldset className="wide">
+              <fieldset className="wide" ref={widgetFieldset}>
                 <legend>Dashboard widgets</legend>
                 <p className="hint">Choose what to show and in what order. Save settings to apply.</p>
                 <ol className="widget-order">
@@ -163,6 +164,12 @@ export function Settings() {
                   setOrderStatus('Default widget order restored.')
                   setSaved(false)
                 }}>Reset widget order</button>
+                <button className="button" type="button" onClick={() => {
+                  for (const input of widgetFieldset.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []) input.checked = true
+                  setWidgetOrder([...widgets])
+                  setOrderStatus('Default widget visibility and order selected. Save settings to apply.')
+                  setSaved(false)
+                }}>Reset dashboard layout</button>
                 <p className="sr-only" role="status">{orderStatus}</p>
               </fieldset>
             </section>

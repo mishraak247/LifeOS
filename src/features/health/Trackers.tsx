@@ -30,8 +30,18 @@ function TrackerCard({t,date,selected,first,edit}:{t:AdvancedTracker;date:string
     {t.archived&&<ArchiveTrashButton kind="tracker" id={t.id} title={t.title}/>}
   </article>
 }
+const numericPresets = {
+  Water: { title:'Water', kind:'Hydration', unit:'glasses', target:8, step:1 },
+  Sleep: { title:'Sleep', kind:'Duration', unit:'hours', target:8, step:.5 },
+  Reading: { title:'Reading', kind:'Number', unit:'pages', target:10, step:1 },
+  Exercise: { title:'Exercise', kind:'Duration', unit:'minutes', target:30, step:5 },
+} satisfies Record<string, Pick<AdvancedTracker, 'title'|'kind'|'unit'|'target'|'step'>>
+
 export function NumericTrackers({selected}:{selected:Date}) {
   const {state}=usePlanner(), [editor,setEditor]=useState<AdvancedTracker|null>(null),[archived,setArchived]=useState(false)
   const date=dayKey(selected),first={Monday:1,Sunday:0,Saturday:6}[state.settings.weekStart]
-  return <section className="health-module"><div className="page-title"><div><h1>Numeric trackers</h1><p className="hint">Log water, time or any measurable daily goal.</p></div><button className="button dark" onClick={()=>setEditor({id:crypto.randomUUID(),title:'',kind:'Number',unit:'count',target:1,step:1,logs:[],archived:false,start:date})}>+ New numeric tracker</button></div><label className="choice"><input type="checkbox" checked={archived} onChange={e=>setArchived(e.target.checked)}/>Show archived</label><div className="health-grid">{state.advancedTrackers.filter(isNumericTracker).filter(t=>t.archived===archived).map(t=><TrackerCard key={`${t.id}/${date}/${trackerDay(t,date).value}`} t={t} date={date} selected={selected} first={first} edit={()=>setEditor(t)}/>)}</div>{!state.advancedTrackers.filter(isNumericTracker).some(t=>t.archived===archived)&&<p className="surface panel hint">No {archived?'archived ':''}numeric trackers yet.</p>}{<ChoiceTrackers selected={selected} archived={archived} />}{editor&&<TrackerEditor key={editor.id} initial={editor} close={()=>setEditor(null)}/>}</section>
+  function open(preset?: keyof typeof numericPresets) {
+    setEditor({id:crypto.randomUUID(), title:'', kind:'Number', unit:'count', target:1, step:1, logs:[], archived:false, start:date, ...(preset ? numericPresets[preset] : {})})
+  }
+  return <section className="health-module"><div className="page-title"><div><h1>Numeric trackers</h1><p className="hint">Log water, time or any measurable daily goal.</p></div><button className="button dark" onClick={()=>open()}>+ New numeric tracker</button></div>{!archived&&<div className="surface panel health-preset-group" role="group" aria-label="Numeric tracker presets"><p>Start with an editable preset</p><div className="actions">{(Object.keys(numericPresets) as (keyof typeof numericPresets)[]).map(name=><button key={name} className="button" onClick={()=>open(name)}>{name}</button>)}</div><p className="hint">Change the example target to suit you before saving.</p></div>}<label className="choice"><input type="checkbox" checked={archived} onChange={e=>setArchived(e.target.checked)}/>Show archived</label><div className="health-grid">{state.advancedTrackers.filter(isNumericTracker).filter(t=>t.archived===archived).map(t=><TrackerCard key={`${t.id}/${date}/${trackerDay(t,date).value}`} t={t} date={date} selected={selected} first={first} edit={()=>setEditor(t)}/>)}</div>{!state.advancedTrackers.filter(isNumericTracker).some(t=>t.archived===archived)&&<p className="surface panel hint">No {archived?'archived ':''}numeric trackers yet.</p>}{<ChoiceTrackers selected={selected} archived={archived} />}{editor&&<TrackerEditor key={editor.id} initial={editor} close={()=>setEditor(null)}/>}</section>
 }

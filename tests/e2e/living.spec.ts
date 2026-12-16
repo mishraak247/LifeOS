@@ -217,9 +217,17 @@ test('multiple dishes share a slot, copy together and remove independently', asy
   }
   await button(p, 'Next week').click()
   await button(p, 'Copy last week').click()
+  await expect(p.getByText('Meals copied and saved.', { exact: true })).toBeVisible()
   await expect(p.locator('.slot.filled')).toHaveCount(3)
   await p.reload()
   await button(p, 'Next week').click()
+  const monday = p.locator('.meal-day').filter({ has: p.getByLabel('Select 2026-12-21') })
+  const tuesday = p.locator('.meal-day').filter({ has: p.getByLabel('Select 2026-12-22') })
+  await expect(monday.locator('.slot.filled').filter({ hasText: 'Soup' })).toHaveCount(1)
+  await expect(tuesday.locator('.slot.filled').filter({ hasText: 'Salad' })).toHaveCount(1)
+  await expect(
+    (info.project.name === 'desktop' ? tuesday : monday).locator('.slot.filled').filter({ hasText: 'Bread' }),
+  ).toHaveCount(1)
   await expect(p.locator('.slot.filled')).toHaveCount(3)
   await p.locator('.slot.filled').filter({ hasText: 'Bread' }).click()
   p.once('dialog', (d) => d.accept())
@@ -227,4 +235,104 @@ test('multiple dishes share a slot, copy together and remove independently', asy
   await expect(p.locator('.slot.filled')).toHaveCount(2)
   await expect(p.locator('.slot.filled').filter({ hasText: 'Soup' })).toHaveCount(1)
   await expect(p.locator('.slot.filled').filter({ hasText: 'Salad' })).toHaveCount(1)
+})
+
+test('meal copy rolls back on storage failure and can be retried', async ({ page: p }) => {
+  await p.goto('./#/meals')
+  await p.getByRole('button', { name: /Lunch .* on 2026-12-14/ }).click()
+  await p.getByLabel('Meal name').fill('Stew')
+  await button(p, 'Save meal').click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await button(p, 'Next week').click()
+  await p.evaluate(() => {
+    const add = IDBObjectStore.prototype.add
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.add = function (...args: Parameters<typeof add>) {
+      if (this.name === 'meals') throw new DOMException('Synthetic storage failure', 'QuotaExceededError')
+      return add.apply(this, args)
+    }
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (this.name === 'meals') throw new DOMException('Synthetic storage failure', 'QuotaExceededError')
+      return put.apply(this, args)
+    }
+  })
+  await button(p, 'Copy last week').click()
+  await expect(p.getByRole('alert')).toContainText('Could not save')
+  await expect(p.getByText('Meals copied and saved.', { exact: true })).toHaveCount(0)
+  await expect(p.locator('.slot.filled')).toHaveCount(0)
+  await p.reload()
+  await button(p, 'Next week').click()
+  await expect(p.locator('.slot.filled')).toHaveCount(0)
+  await button(p, 'Copy last week').click()
+  await expect(p.getByText('Meals copied and saved.', { exact: true })).toBeVisible()
+  await expect(p.locator('.slot.filled')).toContainText('Stew')
+})
+
+test('weekly ingredients aggregate planned quantities and never replay a grocery addition', async ({ page: p }) => {
+  await createList(p)
+  await p.goto('./#/recipes')
+  await button(p, 'New recipe').click()
+  await p.getByLabel('Recipe name').fill('Weeknight dal')
+  await button(p, 'Add ingredient').click()
+  await p.getByLabel('Ingredient 1', { exact: true }).fill('Lentils')
+  await p.getByLabel('Amount 1').fill('150')
+  await p.getByLabel('Unit 1').fill('g')
+  await button(p, 'Save recipe').click()
+  await expect(p.getByRole('dialog')).toHaveCount(0)
+  await p.goto('./#/meals')
+  for (const [date, servings] of [['2026-12-14', '2'], ['2026-12-15', '4']]) {
+    await p.getByRole('button', { name: new RegExp('Lunch .* on ' + date) }).click()
+    await p.getByRole('combobox', { name: 'Recipe', exact: true }).selectOption({ label: 'Weeknight dal' })
+    await p.getByLabel('Servings').fill(servings!)
+    await button(p, 'Save meal').click()
+    await expect(p.getByRole('dialog')).toHaveCount(0)
+  }
+  const ingredients = p.getByRole('region', { name: 'Weekly ingredients' })
+  await expect(ingredients).toContainText('Lentils · 450 g')
+  await button(p, 'Ingredients to groceries').click()
+  await expect(p.getByRole('list', { name: 'Ingredients to add' })).toContainText('450 g')
+  await button(p, 'Cancel').click()
+  await p.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    const add = IDBObjectStore.prototype.add
+    let block = true
+    window.addEventListener('allow-test-grocery-save', () => { block = false }, { once: true })
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (block && this.name === 'items') throw new DOMException('Synthetic grocery failure', 'QuotaExceededError')
+      return put.apply(this, args)
+    }
+    IDBObjectStore.prototype.add = function (...args: Parameters<typeof add>) {
+      if (block && this.name === 'items') throw new DOMException('Synthetic grocery failure', 'QuotaExceededError')
+      return add.apply(this, args)
+    }
+  })
+  await button(p, 'Ingredients to groceries').click()
+  await button(p, 'Add ingredients').click()
+  await expect(p.getByRole('dialog', { name: 'Send weekly ingredients' }).getByRole('alert')).toContainText('Could not save')
+  await expect(p.getByRole('list', { name: 'Ingredients to add' })).toContainText('450 g')
+  await p.evaluate(() => window.dispatchEvent(new Event('allow-test-grocery-save')))
+  await button(p, 'Add ingredients').click()
+  await expect(ingredients).toContainText('Ingredients saved to Saturday market.')
+  await button(p, 'Ingredients to groceries').click()
+  await expect(p.getByText('No new ingredients for this list.')).toBeVisible()
+  await expect(button(p, 'Add ingredients')).toBeDisabled()
+  await button(p, 'Cancel').click()
+  await p.goto('./#/groceries')
+  await p.reload()
+  await expect(box(p, 'Lentils')).toHaveCount(1)
+  await expect(p.getByText('450 g', { exact: true })).toBeVisible()
+})
+
+test('Notebook Day notes can browse another date without creating an empty note', async ({ page: p }) => {
+  await p.goto('./#/notebook?date=2026-12-15&compose=day-note')
+  await button(p, 'New day note for 2026-12-15').click()
+  await p.getByLabel('Note title').fill('Tuesday observation')
+  await expect(p.getByText('Title saved', { exact: true })).toBeVisible()
+  await p.getByLabel('Show notes').selectOption('Day notes')
+  await p.getByLabel('Day note date').fill('2026-12-14')
+  await expect(p.getByText('No notes for this date.', { exact: true })).toBeVisible()
+  await p.getByLabel('Day note date').fill('2026-12-15')
+  await expect(p.getByLabel('Note title')).toHaveValue('Tuesday observation')
+  await p.getByLabel('Show notes').selectOption('All notes')
+  await expect(p.locator('.note-list .index-row')).toHaveCount(1)
 })

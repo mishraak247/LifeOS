@@ -5,3 +5,27 @@
 .health-card .flow { flex-wrap: wrap; }
 .health-card .health-week strong { overflow-wrap: anywhere; }
 .health-card button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+
+.fitness-goal-form { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+.fitness-goal-form input { width:4.25rem; min-height:44px; padding:.35rem; border:1px solid var(--border); border-radius:.65rem; background:var(--surface); }
+.fitness-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(7.75rem,1fr)); gap:.6rem; }
+.fitness-metrics p { display:grid; gap:.2rem; padding:.55rem .7rem; border:1px solid var(--border); border-radius:.85rem; min-width:0; }
+.fitness-metrics strong { font-size:1.2rem; }
+.fitness-metrics span { font-size:.85rem; }
+.fitness-rhythm { min-width:0; }
+.fitness-rhythm summary { min-height:44px; padding-block:.65rem; cursor:pointer; font-weight:650; }
+.fitness-rhythm>p { margin-block:.45rem; }
+.fitness-rhythm .health-week { grid-template-columns:repeat(auto-fit,minmax(4.25rem,1fr)); padding:0; list-style:none; }
+.fitness-rhythm .health-week li { display:grid; text-align:center; padding:.4rem .15rem; border:1px solid var(--border); border-radius:.65rem; }
+.fitness-mix { overflow-wrap:anywhere; }
+.workout-day-log { min-width:44px; padding-inline:.15rem; }
+@media (max-width:680px) { .workout-week:has(.workout-day-log) { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+.health-preset-group { display:grid; gap:.5rem; }
+.supplement-agenda { margin-block:.75rem; }
+.supplement-agenda-group h3 { font-size:.95rem; margin:.2rem 0 .25rem; }
+.supplement-agenda-group li { border-top:1px solid var(--border); padding:.3rem 0; gap:.6rem; }
+.supplement-agenda-group li>span { min-width:0; overflow-wrap:anywhere; }
+.supplement-agenda-group li>span small { display:block; }
+.supplement-agenda-group li>button { flex-shrink:0; }
+.supplement-inventory-title { margin-block:.75rem .5rem; }
+.care-view-nav, .care-week-actions { margin-block:.5rem; }

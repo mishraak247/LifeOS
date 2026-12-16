@@ -1,0 +1,30 @@
+.calendar-detail .calendar-sidebar { display: grid; gap: var(--gap); }
+.calendar-detail .highlights { margin-top: 0; }
+.calendar-detail .calendar-highlight-add { width: auto; padding: 0; border: 0; }
+.calendar-detail .in-selected-week:not([aria-pressed='true']) { background: var(--wash); }
+.calendar-detail .mini button[aria-current='date'] { outline: 1px solid var(--pine); outline-offset: -2px; }
+.calendar-day-markers {
+  position: absolute; inset: auto 0 .25rem;
+  display: flex; justify-content: center; gap: .13rem; pointer-events: none;
+}
+.calendar-detail [data-kind] { display: inline-block; width: .3rem; height: .3rem; border-radius: 50%; background: currentColor; }
+.calendar-detail [data-kind='Event'] { color: var(--pine); }
+.calendar-detail [data-kind='Task'] { color: var(--ink); }
+.calendar-detail [data-kind='Reminder'] { color: #ad5a27; }
+.calendar-detail [aria-pressed='true'] [data-kind] { color: currentColor; }
+.calendar-legend, .calendar-legend small { display: flex; gap: .4rem; align-items: center; }
+.calendar-legend { flex-wrap: wrap; gap: .4rem .65rem; margin-top: .55rem; }
+.calendar-agenda-summary h2 { margin: 0; }
+.calendar-detail .cal-row:has(.task-day-move) { flex-wrap: wrap; }
+.task-day-move { font-size: .85rem; min-width: 0; }
+.task-day-move summary { cursor: grab; }
+.task-day-move input { max-width: 100%; }
+.task-day-move .line { display: flex; flex-wrap: wrap; gap: .3rem; }
+.work-priorities { min-width: 0; margin: 0; border: 0; padding: 0; }
+.work-priorities .switches { display: flex; flex-wrap: wrap; }
+.work-priority-summary { display: flex; gap: .55rem; flex-wrap: wrap; }
+.work-planning-day, .work-day-outlook > article { min-width: 0; overflow-wrap: anywhere; }
+.work-move-row { border-top: 1px solid var(--border); padding-block: .25rem; display: flex; gap: .35rem; flex-wrap: wrap; }
+.work-day-outlook { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: var(--gap); }
+.work-day-outlook ul { padding-inline-start: 1rem; }
+.calendar-detail .Month .task-day-move input[type='date'] { width: 100%; height: auto; min-width: 0; }
