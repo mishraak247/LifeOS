@@ -5,6 +5,7 @@ const assistant = (page: Page) => page.getByRole('dialog', { name: 'LifeOS Assis
 
 test('floating assistant is reachable across planner screens and yields to the full page', async ({ page }) => {
   await page.goto('./')
+  await expect(page.getByRole('link', { name: 'Plan with LifeOS Assistant', exact: true })).toHaveCount(0)
   await expect(opener(page)).toBeVisible()
   await expect(opener(page)).toHaveAttribute('aria-keyshortcuts', 'Alt+Shift+A')
   await opener(page).click()

@@ -171,7 +171,6 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
                   <DayCards plan={planFor(selected)} selected={selected} today={today} upcoming={
                     !sample && state.settings.widgetOrder ? <UpcomingSummary selected={selected} today={today} planFor={planFor} search={search} /> : undefined
                   } />
-                  {!sample && <Link className="button" to={'/assistant?date='+date}>Plan with LifeOS Assistant</Link>}
                   {(sample || !state.settings.widgetOrder) && !state.settings.hidden.includes('upcoming') && (
                     <UpcomingSummary selected={selected} today={today} planFor={planFor} search={search} />
                   )}
