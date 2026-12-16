@@ -13,6 +13,16 @@ export function PomodoroPresets() {
   return <details className="focus-presets">
     <summary>Pomodoro phase presets</summary>
     <p className="hint">Changes future sessions, including automatic phases. Does not change a running timer.</p>
+    <div className="flow" role="group" aria-label="Quick work and rest presets">
+      {([[25,5],[50,10],[10,5],[90,20]] as const).map(([work,rest])=><button key={work} type="button" className={'button'+(minutes.Focus===work&&minutes['Short break']===rest?' dark':'')} aria-pressed={minutes.Focus===work&&minutes['Short break']===rest} disabled={busy} onClick={async()=>{
+        if(pending.current)return
+        pending.current=true;setBusy(true);setMessage('Saving phase presets…')
+        try {
+          const ok=await write(draft=>{draft.settings.pomodoroMinutes={...(draft.settings.pomodoroMinutes??defaultPhaseMinutes),Focus:work,'Short break':rest}})
+          setMessage(ok?'Phase presets saved.':'Phase presets could not be saved.')
+        } finally {pending.current=false;setBusy(false)}
+      }}>{work} / {rest}</button>)}
+    </div>
     <form key={phaseModes.map(mode => minutes[mode]).join('-') + ':' + formReset}
       className="editor" onSubmit={async event => {
         event.preventDefault()

@@ -1,4 +1,5 @@
 import { DecorationArt } from './Decorations'
+import { StickerPicker } from './StickerPicker'
 import { decorationKeys, decorations, isDecoration, type Decoration } from './decorations-catalog'
 import { moveToTrash } from '../../db/trash'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -103,6 +104,7 @@ export function VisionBoard() {
   const [selected,setSelected]=useState(''),[zoom,setZoom]=useState(60),[pan,setPan]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[preview,setPreview]=useState<Layer[]|null>(null)
   const [batch,setBatch]=useState<string[]>([])
   const [inspectorOpen,setInspectorOpen]=useState(false)
+  const [stickerPicker,setStickerPicker]=useState(false)
   const [fitting,setFitting]=useState(true)
   const viewport=useRef<HTMLDivElement>(null)
   const boardId=board?.id
@@ -157,7 +159,14 @@ export function VisionBoard() {
   function selectBoard(id:string){setBatch([]);setSelected('');setPast([]);setFuture([]);setParams({board:id})}
   async function create(copy=false){const next=copy&&board?duplicateBoard(board):newBoard('Vision board '+(state.visionBoards.length+1));if(await run(()=>write(s=>{s.visionBoards.push(next)})))selectBoard(next.id)}
   async function removeBoard(){if(!board||!window.confirm('Move this board and its layers to Trash for 30 days?'))return;const next=state.visionBoards.find(b=>b.id!==board.id);if(await run(()=>write(s=>moveToTrash(s,{kind:'vision-board',id:board.id},crypto.randomUUID())))){selectBoard(next?.id??'');setMessage('Board moved to Trash.')}}
-  async function add(kind:Kind,asset?:Asset,decoration?:Decoration){if(!board)return;const base=newLayer(kind,board.layers.length,asset?.id);const style=decoration?decorations[decoration]:undefined;const next=style?{...base,color:style.color,width:style.width,height:style.height,text:decoration!}:base;if(await replace({...board,layers:[...board.layers,next]},asset?[asset]:[])){setBatch([]);setSelected(next.id)}}
+  async function add(kind:Kind,asset?:Asset,decoration?:Decoration,symbol?:string){
+    if(!board||board.layers.length>=250)return false
+    const base=newLayer(kind,board.layers.length,asset?.id)
+    const style=decoration?decorations[decoration]:undefined
+    const next=style?{...base,color:style.color,width:style.width,height:style.height,text:decoration!}:symbol&&kind==='sticker'?{...base,text:symbol}:base
+    if(!await replace({...board,layers:[...board.layers,next]},asset?[asset]:[]))return false
+    setBatch([]);setSelected(next.id);return true
+  }
   async function image(file:File){if(!board||locked.current)return; // Hold the lock during decoding so concurrent edits cannot invalidate the target.
     locked.current=true;setBusy(true);setError('');let asset:Asset
     try{asset=await compress(file)}catch{setError('Choose a valid JPEG, PNG or WebP image under 10 MB.');return}finally{locked.current=false;setBusy(false)}
@@ -236,6 +245,8 @@ export function VisionBoard() {
       <div className="surface vision-toolbar" aria-label="Canvas tools">
         <button className="button dark" disabled={busy} onClick={()=>upload.current?.click()}>＋ Photo</button><input ref={upload} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void image(f)}}/>
         {(['text','note','sticker','tape','pin'] as const).map(k=><button className="button" key={k} disabled={busy} onClick={()=>void add(k)}>{k==='note'?'Sticky note':k[0]!.toUpperCase()+k.slice(1)}</button>)}
+        <button type="button" className="button" disabled={busy||board.layers.length>=250} onClick={()=>setStickerPicker(true)}>Browse stickers</button>
+        {stickerPicker&&<StickerPicker onClose={()=>setStickerPicker(false)} onChoose={value=>isDecoration(value)?add('sticker',undefined,value):add('sticker',undefined,undefined,value)}/>}
         <details className="vision-decoration-menu">
           <summary className="button">Decorations</summary>
           <div role="group" aria-label="Board decorations" className="surface vision-decoration-options">

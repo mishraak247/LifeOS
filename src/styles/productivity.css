@@ -121,3 +121,11 @@ dialog.focus-display::backdrop {background:#000}
 @media (max-height: 440px) {
   .focus-workspace-scene .focus-ring { width: min(100%, 230px); }
 }
+
+.focus-breakdown .line,.focus-breakdown .flow { flex-wrap:wrap; }
+.focus-breakdown .line h2 { margin:0; }
+.focus-breakdown-rows { display:grid;gap:12px;max-height:330px;overflow:auto;padding:2px; }
+.focus-breakdown-row > div { display:flex;gap:8px;justify-content:space-between;align-items:baseline; }
+.focus-breakdown-row span { overflow-wrap:anywhere; }
+.focus-breakdown-row strong { white-space:nowrap;font-variant-numeric:tabular-nums; }
+.focus-breakdown-row progress { display:block;height:8px;margin:5px 0 0; }

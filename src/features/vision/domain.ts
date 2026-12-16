@@ -5,7 +5,7 @@ export type Kind = (typeof kinds)[number]
 export type Layer = { id: string; kind: Kind; x: number; y: number; width: number; height: number; rotation: number; color: string; text: string; asset?: string | undefined }
 export type LayerGroup = { id: string; layerIds: string[] }
 export type Board = { id: string; title: string; background: string; pattern: 'plain' | 'dots' | 'grid'; layers: Layer[]; groups?: LayerGroup[] | undefined }
-export const stickers = ['★', '♥', '✿', '✦', '☀', '☾', '✓']
+export { stickerSymbols as stickers } from './sticker-catalog'
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 export const angle = (v: number) => ((v + 180) % 360 + 360) % 360 - 180
 export function newBoard(title = 'My vision board'): Board {

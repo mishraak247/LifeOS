@@ -69,3 +69,13 @@
 .vision-decoration-options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding: 8px; }
 
 .vision-boardbar .vision-notebook-link { flex:none; min-height:44px; gap:4px; }
+
+.sticker-picker { display:grid; gap:12px; }
+.sticker-picker label { display:grid; gap:6px; }
+.sticker-picker input { width:100%; }
+.sticker-categories,.sticker-ornaments { display:flex; flex-wrap:wrap; gap:6px; }
+.sticker-categories .button { min-height:44px; padding-inline:10px; font-size:.8rem; }
+.sticker-categories .button[aria-pressed=true] { background:var(--ink);color:var(--surface); }
+.sticker-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:5px;max-height:40dvh;overflow:auto;padding:4px; }
+.sticker-grid button { min-height:48px;border-radius:10px;font-size:1.55rem;border:1px solid var(--border);background:var(--surface); }
+.sticker-grid button:hover { background:var(--wash); }

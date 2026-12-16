@@ -1,0 +1,17 @@
+import {test,expect} from '@playwright/test'
+test('searchable sticker picker adds and persists the chosen symbol without altering other objects',async({page})=>{
+  await page.goto('./#/vision')
+  await page.getByRole('button',{name:'Create a vision board'}).click()
+  await page.getByRole('button',{name:'Sticky note',exact:true}).click()
+  await expect(page.getByText('Saved locally.',{exact:true})).toBeVisible()
+  await page.getByRole('button',{name:'Browse stickers'}).click()
+  const dialog=page.getByRole('dialog',{name:'Stickers'})
+  await dialog.getByRole('button',{name:'Nature',exact:true}).click()
+  await dialog.getByLabel('Search stickers').fill('tulip')
+  await dialog.getByRole('button',{name:'Add Tulip sticker'}).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.vision-canvas')).toContainText('🌷')
+  await page.reload()
+  await expect(page.locator('.vision-canvas')).toContainText('🌷')
+  await expect(page.locator('.vision-canvas')).toContainText(/A small\s*step today/)
+})
