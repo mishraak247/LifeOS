@@ -25,6 +25,7 @@ test('uniform scaling and group rotation persist and undo as complete changes',a
   await expect.poll(observed).toEqual(scaled)
   await btn('Redo').click()
   await expect.poll(observed).toEqual(rotated)
+  await expect(page.getByRole('status').filter({ hasText: /^Saved locally\.$/ })).toBeVisible()
   await page.reload()
   await expect.poll(observed).toEqual(rotated)
 })

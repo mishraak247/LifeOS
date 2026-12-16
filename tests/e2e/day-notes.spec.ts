@@ -15,6 +15,7 @@ test('Today opens a dated Notebook action without creating a note until requeste
   const title = page.getByLabel('Note title')
   await title.fill('Dated notebook fixture')
   await title.blur()
+  await expect(page.getByRole('status').filter({ hasText: /^Title saved$/ })).toBeVisible()
   await page.reload()
   await expect(title).toHaveValue('Dated notebook fixture')
   await page.goto('./#/?date=2026-12-12')

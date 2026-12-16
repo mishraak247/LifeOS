@@ -26,6 +26,8 @@ export function Notebook() {
   const [creatingDayNote, setCreatingDayNote] = useState(false)
   const dayNoteCreation = useRef(false)
   const [folderMessage, setFolderMessage] = useState('')
+  const titleRevision = useRef(0)
+  const [titleSave, setTitleSave] = useState<{ id: string; message: string }>()
   const date = params.get('date')
   const selectedDay = date && parseDay(date) ? date : dayKey(new Date())
   const composingDayNote = params.get('compose') === 'day-note' && Boolean(date && parseDay(date))
@@ -354,8 +356,18 @@ export function Notebook() {
               placeholder="Untitled"
               maxLength={160}
               value={note.title}
-              onChange={(e) => change({ title: e.target.value })}
+              onChange={(e) => {
+                const revision = ++titleRevision.current
+                const id = note.id
+                setTitleSave({ id, message: 'Saving title…' })
+                void change({ title: e.target.value })?.then(ok => {
+                  if (revision === titleRevision.current) {
+                    setTitleSave({ id, message: ok ? 'Title saved' : 'Title could not be saved' })
+                  }
+                })
+              }}
             />
+            {titleSave?.id === note.id && <small className="hint" role="status">{titleSave.message}</small>}
             <details>
               <summary>Tags, folder and links {note.tags && ' · ' + note.tags}</summary>
               <div className="flow">
