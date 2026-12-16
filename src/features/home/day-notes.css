@@ -1,0 +1,23 @@
+.day-notes-card { gap: 8px; }
+.day-notes-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.day-notes-heading .button { min-height: 44px; }
+.day-notes-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  font-size: .875rem;
+}
+.day-notes-links li { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.day-notes-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

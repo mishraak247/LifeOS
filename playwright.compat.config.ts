@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   // Reuse cross-engine acceptance scenarios without running Chromium-only
   // persistent-profile or platform-specific gesture tests on other engines.
-  testMatch: /(?:public|offline|trash-archived|public-compat)\.spec\.ts$/,
+  testMatch: /(?:public|offline|trash-archived|public-compat|floating-assistant)\.spec\.ts$/,
   outputDir: 'test-results-compat',
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',

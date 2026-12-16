@@ -10,3 +10,69 @@
 .assistant-preview { padding:16px; background:var(--wash); border-radius:12px; }
 .assistant-preview ul { list-style:disc; padding-left:20px; overflow-wrap:anywhere; }
 @media(max-width:480px){.assistant-record{align-items:flex-start;flex-direction:column;}.assistant-page .page-title{flex-wrap:wrap;}}
+
+/* The dock uses existing appearance tokens. It does not change page layouts. */
+.assistant-dock-launcher {
+  position: fixed;
+  z-index: 10;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 15px;
+  max-width: calc(100vw - 24px);
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 22px rgb(36 30 24 / 13%);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: .875rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.assistant-dock-launcher svg { color: var(--pine); flex: none; }
+.assistant-dock-launcher kbd {
+  font: inherit;
+  color: var(--muted);
+  font-size: .6875rem;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--wash);
+}
+.assistant-dock-launcher:hover { background: var(--wash); }
+.assistant-dock-launcher:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; }
+.site-footer.has-assistant-dock { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+#main.has-assistant-dock > .toast { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px); }
+
+dialog.assistant-dock {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0;
+  width: min(580px, calc(100vw - 24px));
+  max-height: min(72dvh, calc(100dvh - 24px));
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.assistant-dock-heading { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+.assistant-dock-heading h2 { font-size: 1.25rem; }
+.assistant-dock-heading .icon-button { min-width: 44px; min-height: 44px; }
+.assistant-dock .assistant-page { gap: 10px; }
+.assistant-dock .assistant-page .panel { padding: 12px; }
+.assistant-dock .assistant-page p { margin-top: 0; }
+.assistant-dock .assistant-modes .button { min-height: 44px; }
+.assistant-dock-footer { display: flex; justify-content: flex-end; margin-top: 6px; }
+.assistant-dock-footer a {
+  color: var(--pine);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 600px), (pointer: coarse) { .assistant-dock-launcher kbd { display: none; } }

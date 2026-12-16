@@ -1,6 +1,7 @@
 import { Guide, Welcome } from '../features/Guide'
 import { restoreTrash } from '../db/trash'
 import { Assistant } from '../features/assistant/Assistant'
+import { FloatingAssistant } from '../features/assistant/FloatingAssistant'
 import { Rules } from '../features/productivity/Rules'
 import { Reminders } from '../features/productivity/Reminders'
 import { Fitness } from '../features/health/Fitness'
@@ -21,6 +22,7 @@ import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Header } from '../components/Header'
 import { InvalidLocation, RouteRecovery } from '../components/Recovery'
 import { DayCards } from '../features/home/DayCards'
+import { DayNotes } from '../features/home/DayNotes'
 import { Hero } from '../features/home/Hero'
 import { WeekStrip } from '../features/home/WeekStrip'
 import { sampleWeek } from '../features/home/sample'
@@ -29,8 +31,7 @@ import { dayKey, formatDate, parseDay, relativeHome } from '../lib/date'
 import { useClock } from '../lib/useClock'
 import { PlannerDB } from '../db/repository'
 import { blank, type Planner } from '../db/schema'
-import { reminderClock, remindersForDay } from '../features/productivity/domain'
-import { plannerDays, prettyTime } from '../features/tasks/domain'
+import { plannerDays } from '../features/tasks/domain'
 import { Tasks } from '../features/tasks/Tasks'
 import { Editor } from '../features/tasks/Editor'
 import { Settings } from '../features/Settings'
@@ -88,8 +89,8 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
     }
   }, [pathname, search, edit, navigate, date])
   const planFor = useMemo(() => sampleStart ? sampleWeek(sampleStart) : plannerDays(state), [sampleStart, state])
-  const dayReminders = remindersForDay(state.reminders, date)
   const title = selected ? (titles[pathname] ?? 'Page not found') : 'Date unavailable'
+  const showAssistantDock = selected && !sample && Object.hasOwn(titles, pathname) && pathname !== '/assistant'
   useEffect(() => {
     document.title = 'LifeOS · ' + title
   }, [title])
@@ -120,7 +121,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
         Skip to planner
       </a>
       <Header search={selected && input ? '?date=' + date : ''} sample={sample} />
-      <main className="frame" id="main" tabIndex={-1}>
+      <main className={'frame'+(showAssistantDock ? ' has-assistant-dock' : '')} id="main" tabIndex={-1}>
         {sampleStart && (
           <div className="sample-notice">
             <span role="status">Read-only sample week</span>
@@ -166,7 +167,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
                       </div>
                     )}
                   {!sample && <HealthOverview date={date} />}
-                  {!sample && (state.notes.some(n=>n.day===date&&!n.trash)||dayReminders.length > 0) && <section className="surface panel flow"><h2>Day notes &amp; reminders</h2>{state.notes.filter(n=>n.day===date&&!n.trash).map(n=><Link key={n.id} to={'/notebook?note='+n.id+'&date='+date}>{n.title||'Untitled note'}</Link>)}{dayReminders.map(r=><Link key={r.id} to={'/reminders?date='+date+'&reminder='+r.id}>{prettyTime(reminderClock(r), state.settings)} · {r.title}</Link>)}</section>}
+                  {!sample && <DayNotes date={date} />}
                   <DayCards plan={planFor(selected)} selected={selected} today={today} upcoming={
                     !sample && state.settings.widgetOrder ? <UpcomingSummary selected={selected} today={today} planFor={planFor} search={search} /> : undefined
                   } />
@@ -277,7 +278,8 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
           </div>
         )}
       </main>
-      {!sample && <footer className="frame site-footer"><Link to={selected && input ? `/guide?date=${date}` : `/guide`}>Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
+      {showAssistantDock && <FloatingAssistant key={pathname+search} selected={selected} />}
+      {!sample && <footer className={'frame site-footer'+(showAssistantDock ? ' has-assistant-dock' : '')}><Link to={selected && input ? `/guide?date=${date}` : `/guide`}>Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
     </PlannerContext.Provider>
   )
 }

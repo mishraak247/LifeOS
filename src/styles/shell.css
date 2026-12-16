@@ -84,3 +84,10 @@ dialog nav { flex-direction: column; align-items: stretch; }
   .sample-button { padding-inline: 9px; }
   .tools { gap: 0; }
 }
+
+.quick-capture { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+.quick-capture input { width: 100%; min-height: 44px; }
+.quick-capture .button { min-height: 44px; }
+.quick-capture-preview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; margin: 0; }
+.quick-capture-preview dt { font-weight: 650; }
+.quick-capture-preview dd { margin: 0; overflow-wrap: anywhere; }

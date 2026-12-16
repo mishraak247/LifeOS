@@ -9,13 +9,14 @@ import { attachImage, compress } from '../db/assets'
 import { defaults, preferences, widgets, type DashboardWidget } from '../db/schema'
 import { OfflineSettings } from '../pwa/OfflineSettings'
 import { DataTools } from './settings/DataTools'
+import { NavigationSettings } from './settings/NavigationSettings'
 
 const fields = { weekStart: 'First day of week', clock: 'Time format', format: 'Date format', start: 'Start page' }
 const labels = { schedule: 'Schedule', tasks: 'Tasks', care: 'Care', priorities: 'Daily priorities', upcoming: 'Upcoming' }
 const accents: Record<string, string> = { Sage: '#a6b69a', Lavender: '#c7bbdd', Peach: '#e8b998', Butter: '#ecdd9f', Orange: '#e69b52', Blush: '#dda6aa', Sand: '#c5b39a', Blue: '#96b3cc' }
 const sections = [
   ['profile', 'Profile', UserRound], ['appearance', 'Appearance', Sun],
-  ['planner-preferences', 'Planner preferences', SlidersHorizontal], ['data', 'Data and backups', DatabaseBackup],
+  ['planner-preferences', 'Planner preferences', SlidersHorizontal], ['navigation', 'Navigation', SlidersHorizontal], ['data', 'Data and backups', DatabaseBackup],
   ['trash', 'Trash', Archive], ['storage', 'Storage', HardDrive], ['about', 'About LifeOS', Info],
 ] as const
 export function Settings() {
@@ -167,6 +168,7 @@ export function Settings() {
             </section>
             <div className="actions settings-save"><span role="status">{saved ? 'Settings saved' : ''}</span><button className="button dark">Save settings</button></div>
           </form>
+          <NavigationSettings />
           <div id="settings-data"><DataTools /></div>
           <NoteTrash />
           <OfflineSettings />

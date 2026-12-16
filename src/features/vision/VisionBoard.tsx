@@ -2,7 +2,8 @@ import { DecorationArt } from './Decorations'
 import { decorationKeys, decorations, isDecoration, type Decoration } from './decorations-catalog'
 import { moveToTrash } from '../../db/trash'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { ChevronLeft } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { usePlanner } from '../../app/planner'
 import { compress, encode } from '../../db/assets'
 import type { Asset } from '../../db/living'
@@ -23,9 +24,35 @@ function Photo({ asset, w, h }: { asset: Asset | undefined; w: number; h: number
   }, [asset])
   return <><rect width={w} height={h} rx={2} fill="#fffdf7" stroke="#d8cec0"/><image ref={ref} data-asset={asset?.id} x={8} y={8} width={Math.max(1,w-16)} height={Math.max(1,h-24)} preserveAspectRatio="xMidYMid slice"/></>
 }
+const materials = {
+  tape: [['', 'Classic'], ['stripe', 'Diagonal stripe'], ['dots', 'Polka dots']],
+  pin: [['', 'Pushpin'], ['tack', 'Round tack'], ['diamond', 'Diamond']],
+} as const
+const textPresets = [
+  ['Ink headline', '#252225', 350, 105],
+  ['Sage caption', '#375c50', 225, 47],
+  ['Berry label', '#833653', 180, 40],
+] as const
+function materialStyle(kind: keyof typeof materials, style: string) {
+  return materials[kind].some(([value]) => value === style) ? style : ''
+}
 function Artwork({ layer: l, assets }: { layer: Layer; assets: Asset[] }) {
   const w = l.width, h = l.height
   if (l.kind === 'photo') return <Photo asset={assets.find(a=>a.id===l.asset)} w={w} h={h}/>
+  if (l.kind === 'tape' && materialStyle('tape', l.text)) {
+    const id = 'tape-pattern-' + l.id
+    return <g data-material-style={l.text}><defs><pattern id={id} width={12} height={12} patternUnits="userSpaceOnUse">
+      {l.text === 'dots' ? <circle cx={6} cy={6} r={2} fill="#fff" opacity=".65"/> :
+        <path d="M-3 3L3 -3M0 12L12 0M9 15L15 9" stroke="#fff" strokeWidth={3} opacity=".44"/>}
+    </pattern></defs><rect width={w} height={h} rx={2} fill={l.color} opacity=".85"/>
+    <rect width={w} height={h} rx={2} fill={'url(#'+id+')'}/></g>
+  }
+  if (l.kind === 'pin' && materialStyle('pin', l.text)) {
+    return <g data-material-style={l.text}><ellipse cx={w*.52} cy={h*.56} rx={w*.32} ry={h*.31} fill="#453a31" opacity=".24"/>
+      {l.text === 'tack' ? <ellipse cx={w*.47} cy={h*.47} rx={w*.32} ry={h*.31} fill={l.color}/> :
+        <path d={`M${w*.47} ${h*.12}L${w*.82} ${h*.47} ${w*.47} ${h*.82} ${w*.12} ${h*.47}Z`} fill={l.color}/>}
+      <ellipse cx={w*.43} cy={h*.34} rx={w*.12} ry={h*.05} fill="#fff" opacity=".6"/></g>
+  }
   if (l.kind === 'tape') return <><rect width={w} height={h} fill={l.color} opacity=".78" rx={2}/><path d={`M0 ${h*.2}H${w}M0 ${h*.8}H${w}`} stroke="#fff" strokeOpacity=".4" strokeDasharray="4 4"/></>
   if (l.kind === 'pin') return <><path d={`M${w*.6} ${h*.45}L${w*.8} ${h*.92}`} stroke="#70645a" strokeWidth={Math.max(2,w*.06)} strokeLinecap="round"/><ellipse cx={w*.45} cy={h*.35} rx={w*.34} ry={h*.27} fill={l.color}/><ellipse cx={w*.35} cy={h*.26} rx={w*.11} ry={h*.07} fill="#fff" opacity=".45"/></>
   if (l.kind === 'sticker' && isDecoration(l.text)) return <DecorationArt layer={l} decoration={l.text}/>
@@ -180,7 +207,7 @@ export function VisionBoard() {
     <div className="vision-heading"><div><h1>Vision board</h1><p>Make space for the life you imagine.</p></div><button className="button dark" disabled={busy} onClick={()=>void create()}>+ New board</button></div>
     {error&&<p className="vision-message" role="alert">{error}</p>}{message&&<p className="vision-message" role="status">{message}</p>}
     {!board?<div className="surface vision-empty"><div className="vision-empty-art" aria-hidden>✦</div><h2>Your future, on one canvas.</h2><p>Collect photographs, intentions and little reminders of what matters to you.</p><button className="button dark" disabled={busy} onClick={()=>void create()}>Create a vision board</button></div>:<>
-      <div className="surface vision-boardbar"><label>Board <select value={board.id} disabled={busy} onChange={e=>selectBoard(e.target.value)}>{state.visionBoards.map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><label>Title <input key={board.id+board.title} defaultValue={board.title} maxLength={160} disabled={busy} onBlur={e=>{const title=e.target.value.trim();if(title&&title!==board.title)void replace({...board,title});else e.target.value=board.title}}/></label><button className="button" disabled={busy} onClick={()=>void create(true)}>Duplicate</button><button className="button" disabled={busy} onClick={()=>void removeBoard()}>Delete board</button></div>
+      <div className="surface vision-boardbar"><Link className="button vision-notebook-link" to="/notebook" aria-label="Back to Notebook"><ChevronLeft size={16} aria-hidden="true"/>Notebook</Link><label>Board <select value={board.id} disabled={busy} onChange={e=>selectBoard(e.target.value)}>{state.visionBoards.map(b=><option key={b.id} value={b.id}>{b.title}</option>)}</select></label><label>Title <input key={board.id+board.title} defaultValue={board.title} maxLength={160} disabled={busy} onBlur={e=>{const title=e.target.value.trim();if(title&&title!==board.title)void replace({...board,title});else e.target.value=board.title}}/></label><button className="button" disabled={busy} onClick={()=>void create(true)}>Duplicate</button><button className="button" disabled={busy} onClick={()=>void removeBoard()}>Delete board</button></div>
       <div className="surface vision-toolbar" aria-label="Canvas tools">
         <button className="button dark" disabled={busy} onClick={()=>upload.current?.click()}>＋ Photo</button><input ref={upload} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void image(f)}}/>
         {(['text','note','sticker','tape','pin'] as const).map(k=><button className="button" key={k} disabled={busy} onClick={()=>void add(k)}>{k==='note'?'Sticky note':k[0]!.toUpperCase()+k.slice(1)}</button>)}
@@ -208,7 +235,7 @@ export function VisionBoard() {
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(1,-15)}>Rotate left 15°</button>
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(1,15)}>Rotate right 15°</button>
       </div>}<div className="vision-layers">{[...board.layers].reverse().map(l=><button key={l.id} aria-pressed={selected===l.id||batchIds.includes(l.id)} disabled={busy} onClick={()=>selectObject(l.id)}><span>{l.kind}</span>{label(l)}</button>)}{!board.layers.length&&<p>Add a photo or a note to begin.</p>}</div>
-      {layer&&<div className="vision-properties" key={layer.id+JSON.stringify(layer)}><h2>Edit {layer.kind}</h2>{(layer.kind==='text'||layer.kind==='note')&&<label>Text<textarea aria-label="Text" defaultValue={layer.text} maxLength={2000} disabled={busy} onBlur={e=>{if(e.target.value!==layer.text)patch({...layer,text:e.target.value})}}/></label>}{layer.kind==='sticker'&&<label>Sticker<select value={layer.text} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{stickers.map(s=><option key={s}>{s}</option>)}{decorationKeys.map(key=><option key={key} value={key}>{decorations[key].title}</option>)}</select></label>}{layer.kind!=='photo'&&<label>Color <input type="color" value={layer.color} disabled={busy} onChange={e=>patch({...layer,color:e.target.value})}/></label>}<div className="vision-numbers">{(['x','y','width','height','rotation'] as const).map(k=><label key={k}>{k==='rotation'?'Rotation (°)':k}<input type="number" defaultValue={layer[k]} disabled={busy} onBlur={e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||!e.target.value){e.target.value=String(layer[k]);return}const v=k==='rotation'?angle(n):clamp(Math.round(n),k==='width'||k==='height'?24:0,k==='x'?BOARD_WIDTH-20:k==='y'?BOARD_HEIGHT-20:k==='width'?BOARD_WIDTH:BOARD_HEIGHT);if(v!==layer[k])patch({...layer,[k]:v});else e.target.value=String(v)}}/></label>)}</div><div className="vision-actions"><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,1)})}>Bring forward</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,-1)})}>Send back</button><button className="button" disabled={busy} onClick={()=>{const l={...moveLayer(layer,25,25),id:crypto.randomUUID()};void replace({...board,layers:[...board.layers,l]}).then(ok=>{if(ok)setSelected(l.id)})}}>Duplicate object</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:board.layers.filter(l=>l.id!==layer.id)}).then(ok=>{if(ok)setSelected('')})}>Delete object</button></div></div>}
+      {layer&&<div className="vision-properties" key={layer.id+JSON.stringify(layer)}><h2>Edit {layer.kind}</h2>{(layer.kind==='text'||layer.kind==='note')&&<label>Text<textarea aria-label="Text" defaultValue={layer.text} maxLength={2000} disabled={busy} onBlur={e=>{if(e.target.value!==layer.text)patch({...layer,text:e.target.value})}}/></label>}{layer.kind==='sticker'&&<label>Sticker<select value={layer.text} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{stickers.map(s=><option key={s}>{s}</option>)}{decorationKeys.map(key=><option key={key} value={key}>{decorations[key].title}</option>)}</select></label>}{layer.kind==='text'&&<div className="vision-actions" role="group" aria-label="Text size and color presets">{textPresets.map(([title,color,width,height])=><button type="button" className="button" key={title} disabled={busy} onClick={()=>patch({...layer,color,width,height})}>{title}</button>)}</div>}{(layer.kind==='tape'||layer.kind==='pin')&&<label>{layer.kind==='tape'?'Tape style':'Pin style'}<select value={materialStyle(layer.kind,layer.text)} disabled={busy} onChange={e=>patch({...layer,text:e.target.value})}>{materials[layer.kind].map(([value,title])=><option key={title} value={value}>{title}</option>)}</select></label>}{layer.kind!=='photo'&&<label>Color <input type="color" value={layer.color} disabled={busy} onChange={e=>patch({...layer,color:e.target.value})}/></label>}<div className="vision-numbers">{(['x','y','width','height','rotation'] as const).map(k=><label key={k}>{k==='rotation'?'Rotation (°)':k}<input type="number" defaultValue={layer[k]} disabled={busy} onBlur={e=>{const n=Number(e.target.value);if(!Number.isFinite(n)||!e.target.value){e.target.value=String(layer[k]);return}const v=k==='rotation'?angle(n):clamp(Math.round(n),k==='width'||k==='height'?24:0,k==='x'?BOARD_WIDTH-20:k==='y'?BOARD_HEIGHT-20:k==='width'?BOARD_WIDTH:BOARD_HEIGHT);if(v!==layer[k])patch({...layer,[k]:v});else e.target.value=String(v)}}/></label>)}</div><div className="vision-actions"><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,1)})}>Bring forward</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:reorder(board.layers,layer.id,-1)})}>Send back</button><button className="button" disabled={busy} onClick={()=>{const l={...moveLayer(layer,25,25),id:crypto.randomUUID()};void replace({...board,layers:[...board.layers,l]}).then(ok=>{if(ok)setSelected(l.id)})}}>Duplicate object</button><button className="button" disabled={busy} onClick={()=>void replace({...board,layers:board.layers.filter(l=>l.id!==layer.id)}).then(ok=>{if(ok)setSelected('')})}>Delete object</button></div></div>}
       </aside></div>
     </>}
   </section>

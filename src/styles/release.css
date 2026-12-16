@@ -155,3 +155,19 @@
 .guide summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
 .guide details { border-top: 1px solid var(--border); }
 .guide a:not(.button), .site-footer a, .welcome a { color: var(--pine); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Laptop visual polish keeps the selected accent and original LifeOS artwork. */
+@media (min-width: 1000px) {
+  :root:not([data-dark='true']) .header-inner .groups {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    border-color: color-mix(in srgb, var(--surface) 90%, var(--border));
+  }
+  .hero .salutation h1 {
+    font-size: clamp(2.25rem, 3.1vw, 2.75rem);
+    font-weight: 710;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .hero .salutation h1 :is(img, svg) { flex: none; }
+  .day-card h2 > button { padding-block: 16px; font-size: 1.05rem; }
+}

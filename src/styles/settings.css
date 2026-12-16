@@ -58,3 +58,13 @@
 @media (min-width: 1050px) {
   .settings-content .data-settings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
+.nav-preference-list { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.nav-preference-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: end; gap: 8px; }
+.nav-preference-row label { min-width: 0; }
+.nav-preference-row input:not([type="checkbox"]) { width: 100%; }
+.nav-preference-row .nav-pref-show { display: flex; align-items: center; min-height: 44px; gap: 5px; }
+.nav-preference-row [aria-disabled="true"] { opacity: 0.65; cursor: default; }
+@media (max-width: 460px) {
+  .nav-preference-row { grid-template-columns: minmax(0,1fr) auto auto; }
+  .nav-preference-row label:first-child { grid-column: 1 / -1; }
+}

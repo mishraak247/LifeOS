@@ -7,7 +7,7 @@ import { blank, checked, unexpiredPlanner, type Planner } from '../db/schema'
 import type { PlannerDB } from '../db/repository'
 import type { Row } from '../features/tasks/domain'
 
-type Edit = { date: string; row?: Row; projectId?: string; column?: string }
+type Edit = { date: string; row?: Row; projectId?: string; column?: string; prefill?: { title: string; time?: string } }
 export function useStore(initial: Planner, db: PlannerDB, sample: boolean) {
   const [state, setState] = useState(initial)
   const [undo, setUndo] = useState<{ trashId: string } | { snapshot: Planner } | null>(null)

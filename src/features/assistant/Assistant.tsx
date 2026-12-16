@@ -10,7 +10,7 @@ import './assistant.css'
 
 type Mode = 'Plan my day' | 'Review last 7 days' | 'Review goals' | 'Draft tasks'
 const modes: Mode[] = ['Plan my day','Review last 7 days','Review goals','Draft tasks']
-export function Assistant({ selected }: { selected: Date }) {
+export function Assistant({ selected, presentation = 'page' }: { selected: Date; presentation?: 'page' | 'dock' }) {
   const { state, write, error } = usePlanner()
   const date = dayKey(selected)
   const [mode,setMode] = useState<Mode>('Plan my day')
@@ -49,7 +49,7 @@ export function Assistant({ selected }: { selected: Date }) {
     else setMessage('Nothing was confirmed saved. Review the error and prepare a new draft.')
   }
   return <section className="assistant-page flow">
-    <div className="page-title"><div><h1>LifeOS Assistant</h1><p className="hint">A little clarity for your day.</p></div><Link className="button" to={'/?date='+date}>Back to today</Link></div>
+    {presentation==='page' && <div className="page-title"><div><h1>LifeOS Assistant</h1><p className="hint">A little clarity for your day.</p></div><Link className="button" to={'/?date='+date}>Back to today</Link></div>}
     <div className="surface panel flow"><h2>Local planning assistant</h2><p>Uses simple, transparent rules on your planner records. No language model, external requests, account or API key. Suggestions are optional.</p><p className="hint">Reviewing {date}. Overdue suggestions include unfinished one-time tasks only; recurring tasks keep their schedules.</p><div className="assistant-modes" role="group" aria-label="Assistant actions">{modes.map(m=><button key={m} className={'button'+(mode===m?' dark':'')} aria-pressed={mode===m} disabled={busy} onClick={()=>{setMode(m);setPreview(null);setMessage('')}}>{m}</button>)}</div></div>
     {mode==='Plan my day' && <><div className="assistant-stats">{[['Tasks finished',`${done}/${rows.length}`],['Completion',rows.length?`${completion(done,rows.length)}%`:'—'],['One-time backlog',String(overdue.length)],['Calendar events',String(events.length)]].map(([label,value])=><div className="surface panel" key={label}><p className="hint">{label}</p><strong>{value}</strong></div>)}</div><div className="surface panel flow"><h2>Suggested priorities</h2><p className="hint">Earlier dates first, then priority and scheduled time. No tasks are moved or completed automatically.</p>{recommended.length?recommended.map(t=><div className="assistant-record" key={t.id+':'+t.date}><div><strong>{t.title}</strong><p className="hint">{t.date} · {t.priority}{t.time?' · '+t.time:''}</p></div><Link className="button" to={'/tasks?date='+t.date}>Tasks</Link></div>):<p>No unfinished tasks for this date or one-time backlog.</p>}<Link className="button" to={'/calendar?date='+date}>Review calendar</Link></div></>}
     {mode==='Review last 7 days' && <div className="surface panel flow"><h2>Seven-day review</h2><p className="hint">{from} through {date}, inclusive. Counts recorded task occurrences and completed focus sessions, not estimated productivity.</p><div className="assistant-stats"><div><p className="hint">Completed task occurrences</p><strong>{weekly}</strong></div><div><p className="hint">Completed focus minutes</p><strong>{focusMinutes(state.focusRuns,start.getTime(),end.getTime())}</strong></div></div><Link className="button" to="/timer">Focus history</Link></div>}

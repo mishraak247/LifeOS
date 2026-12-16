@@ -11,15 +11,17 @@ export function Editor({
   date,
   projectId,
   column,
+  prefill,
 }: {
   row?: Row
   date: string
   projectId?: string
   column?: string
+  prefill?: { title: string; time?: string }
 }) {
   const { state, edit, write, error, setError } = usePlanner()
   const [task, setTask] = useState<Task>(() =>
-    row ? { ...row.task, date } : { ...newTask(date), projectId, column },
+    row ? { ...row.task, date } : { ...newTask(date), projectId, column, ...(prefill && { title: prefill.title, time: prefill.time ?? '' }) },
   )
   const [tags, setTags] = useState(task.tags.join(', '))
   const [saving, setSaving] = useState(false)

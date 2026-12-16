@@ -23,9 +23,12 @@ export function Notebook() {
     [drawingMode, setDrawingMode] = useState(false)
   const [creatingFolder, setCreatingFolder] = useState(false)
   const folderCreation = useRef(false)
+  const [creatingDayNote, setCreatingDayNote] = useState(false)
+  const dayNoteCreation = useRef(false)
   const [folderMessage, setFolderMessage] = useState('')
   const date = params.get('date')
   const selectedDay = date && parseDay(date) ? date : dayKey(new Date())
+  const composingDayNote = params.get('compose') === 'day-note' && Boolean(date && parseDay(date))
   const trash = mode === 'Trash'
   const owned = new Map(state.trash.flatMap(row => row.payload.kind === 'notebook-note' ? [[row.payload.noteId,row] as const] : []))
   const visibleNoteTrash = new Set(unexpiredTrash(state.trash).flatMap(row => row.payload.kind === 'notebook-note' ? [row.payload.noteId] : []))
@@ -69,6 +72,17 @@ export function Notebook() {
       open(n.id)
     }
   }
+  async function addDayNote() {
+    if (folderCreation.current || dayNoteCreation.current || !composingDayNote) return
+    dayNoteCreation.current = true
+    setCreatingDayNote(true)
+    try {
+      await add({ ...makeNote(template, folder || undefined), day: selectedDay })
+    } finally {
+      dayNoteCreation.current = false
+      setCreatingDayNote(false)
+    }
+  }
   function openCopy(id: string) {
     filter('All notes')
     pick('')
@@ -110,6 +124,13 @@ export function Notebook() {
           <Plus />
           New note
         </button>
+        {composingDayNote && (
+          <button type="button" className="button" disabled={creatingFolder || creatingDayNote}
+            onClick={() => void addDayNote()}>
+            <Plus />
+            New day note for {selectedDay}
+          </button>
+        )}
       </div>
       <div className="split notebook">
         <aside className="surface panel">

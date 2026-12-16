@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased: additive planner parity
+
+- Added a keyboard-accessible floating panel for the existing offline planning assistant. The full page and its draft confirmation remain available. No external AI or account is required.
+- Improved notebook and reminder discovery on Today, added deterministic date and time previews to Quick Add, and refined tablet/desktop visual hierarchy without removing routes.
+- Added on-device navigation preferences. Planner records and backup formats are unchanged.
+- Expanded original Vision Board tape, pin and text preset choices without changing existing objects.
+- See docs/qa/ADDITIVE-PARITY.md for the four-stage scope and verification boundary.
+
 ## 1.0.0 release candidate
 
 - Added emergency JSON recovery into a separate note, including image remapping and confirmed missing-image placeholders.

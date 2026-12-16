@@ -1,9 +1,10 @@
 import { Tools } from './Tools'
 import logo from '../art/stones.svg'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ShoppingBag, Notebook, Heart, Sun, BookOpenCheck, Settings, Menu, ShieldCheck } from 'lucide-react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { Dialog } from './Dialog'
+import { navigationEvent, navigationGroups, navigationKey, readNavigation, type NavigationGroup, type NavigationPreferences } from './navigation-preferences'
 
 interface Props {
   search: string
@@ -14,33 +15,24 @@ function Navigation({
   search,
   onSelect,
   sample,
+  prefs,
 }: {
   sample: boolean
   search: string
   onSelect?: () => void
+  prefs: NavigationPreferences
 }) {
   const { pathname } = useLocation()
-  const health = ['/care', '/habits', '/trackers', '/products', '/fitness', '/supplements'].includes(pathname)
-  const home = ['/groceries', '/meals', '/recipes', '/money', '/goals'].includes(pathname)
+  const isGroup = (name: NavigationGroup) => navigationGroups[name].some(([id]) => id === pathname)
+  const health = isGroup('Health')
+  const home = isGroup('Home & Money')
   const rules = pathname === '/rules'
-  const notes = ['/notebook', '/vision', '/assistant'].includes(pathname)
-  const day = [
-    ['/', 'Today'],
-    ['/tasks', 'Tasks'],
-    ['/calendar', 'Calendar'],
-    ['/work', 'Work'],
-    ['/upcoming', 'Upcoming'],
-    ['/timer', 'Timer'],
-    ['/reminders', 'Reminders'],
-  ] as const
-  const care = [
-    ['/care', 'Self-care'],
-    ['/habits', 'Habits'],
-    ['/trackers', 'Trackers'],
-    ['/products', 'Products'],
-    ['/fitness', 'Fitness'],
-    ['/supplements', 'Supplements'],
-  ] as const
+  const notes = isGroup('Notes')
+  const section = health ? 'Health' : home ? 'Home & Money' : notes ? 'Notes' : 'Day'
+  // A hidden section's deep link still works; keep the current page visible while visiting it.
+  const links = sample
+    ? navigationGroups.Day.filter(([id]) => id === '/' || id === '/upcoming')
+    : prefs[section].filter(item => !item.hidden || item.id === pathname).map(item => [item.id,item.label] as const)
   return (
     <nav aria-label="Planner">
       {!sample && (
@@ -68,22 +60,7 @@ function Navigation({
         </div>
       )}
       {!rules && <div className="subnav">
-        {(sample
-          ? day.filter(([url]) => url === '/' || url === '/upcoming')
-          : health
-            ? care
-            : home
-              ? ([
-                  ['/groceries', 'Groceries'],
-                  ['/meals', 'Meals'],
-                  ['/recipes', 'Recipes'],
-                  ['/money', 'Money'],
-                  ['/goals', 'Goals'],
-                ] as const)
-              : notes
-                ? ([['/notebook', 'Notebook'], ['/vision', 'Vision board'], ['/assistant', 'Assistant']] as const)
-                : day
-        ).map(([url, title]) => (
+        {links.map(([url, title]) => (
           <NavLink key={url} to={url + search} end onClick={onSelect}>
             {title}
           </NavLink>
@@ -106,6 +83,17 @@ function Navigation({
 }
 export function Header({ search, sample }: Props) {
   const [panel, setPanel] = useState<'privacy' | 'menu' | null>(null)
+  const [prefs, setPrefs] = useState(readNavigation)
+  useEffect(() => {
+    const refresh = () => setPrefs(readNavigation())
+    const storage = (event: StorageEvent) => { if (event.key === navigationKey || event.key === null) refresh() }
+    window.addEventListener(navigationEvent, refresh)
+    window.addEventListener('storage', storage)
+    return () => {
+      window.removeEventListener(navigationEvent, refresh)
+      window.removeEventListener('storage', storage)
+    }
+  }, [])
   const close = () => setPanel(null)
   return (
     <header className="topbar">
@@ -114,7 +102,7 @@ export function Header({ search, sample }: Props) {
           <img src={logo} width="34" height="34" alt="" />
           LifeOS
         </Link>
-        <Navigation sample={sample} search={search} />
+        <Navigation sample={sample} search={search} prefs={prefs} />
         <div className="tools">
           {!sample && <Tools search={search} />}
           <button
@@ -138,7 +126,7 @@ export function Header({ search, sample }: Props) {
       </div>
       {panel === 'menu' && (
         <Dialog title="Navigation" onDismiss={close}>
-          <Navigation sample={sample} search={search} onSelect={close} />
+          <Navigation sample={sample} search={search} prefs={prefs} onSelect={close} />
           {!sample && <Tools search={search} finish={close} />}
         </Dialog>
       )}
