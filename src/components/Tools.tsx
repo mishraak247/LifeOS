@@ -11,6 +11,7 @@ import { dayKey } from '../lib/date'
 import { scheduled } from '../db/schema'
 import { prettyTime } from '../features/tasks/domain'
 import { QuickCapture } from '../features/tasks/QuickCapture'
+import { QuickAddActions } from './QuickAddActions'
 
 export function Tools({ search, finish }: { search: string; finish?: () => void }) {
   const { state, edit } = usePlanner()
@@ -155,21 +156,7 @@ export function Tools({ search, finish }: { search: string; finish?: () => void 
             </>
           ) : panel === 'Quick add' ? (
             <>
-              <button
-                className="text-button"
-                onClick={() => {
-                  close()
-                  edit({ date })
-                }}
-              >
-                Task
-              </button>
-              <Link className="result" onClick={close} to={'/reminders?new=1&date='+date}>Reminder</Link>
-              {['calendar', 'care', 'habits', 'trackers'].map((r, i) => (
-                <Link key={r} className="result" onClick={close} to={'/' + r + '?new=1&date=' + date}>
-                  {['Event', 'Routine', 'Habit', 'Tracker'][i]}
-                </Link>
-              ))}
+              <QuickAddActions date={date} onClose={close} onTask={()=>{close();edit({date})}} />
               <QuickCapture defaultDate={date} openEditor={({ date, title, time }) => {
                 close()
                 edit({ date, prefill: { title, ...(time === undefined ? {} : { time }) } })

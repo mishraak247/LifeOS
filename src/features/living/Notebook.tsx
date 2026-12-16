@@ -122,7 +122,7 @@ export function Notebook() {
             <option key={t}>{t}</option>
           ))}
         </select>
-        <button className="button dark" disabled={creatingFolder} onClick={() => { if (!folderCreation.current) void add(makeNote(template, folder || undefined)) }}>
+        <button className="button dark" autoFocus={params.get('quick') === 'note'} disabled={creatingFolder} onClick={() => { if (!folderCreation.current) void add(makeNote(template, folder || undefined)) }}>
           <Plus />
           New note
         </button>

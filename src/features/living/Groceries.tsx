@@ -154,7 +154,7 @@ function ItemEditor({ item, close }: { item: Item; close: () => void }) {
     </Dialog>
   )
 }
-function Cart({ list, rows }: { list: ShoppingList; rows: Item[] }) {
+function Cart({ list, rows, autoFocus = false }: { list: ShoppingList; rows: Item[]; autoFocus?: boolean }) {
   const { state, write } = usePlanner(),
     [filter, setFilter] = useState(''),
     [category, choose] = useState(''),
@@ -234,7 +234,7 @@ function Cart({ list, rows }: { list: ShoppingList; rows: Item[] }) {
           }
         }}
       >
-        <input name="title" aria-label="Add item" required maxLength={160} placeholder="Add an item" />
+        <input name="title" aria-label="Add item" autoFocus={autoFocus} required maxLength={160} placeholder="Add an item" />
         <input
           name="quantity"
           aria-label="Quantity"
@@ -390,6 +390,7 @@ export function Groceries({ selected }: { selected: Date }) {
         <h1>Groceries</h1>
         <button
           className="button dark"
+          autoFocus={params.get('quick') === 'grocery' && !list}
           onClick={() => {
             const l = makeList(dayKey(selected))
             select(l.id)
@@ -516,7 +517,7 @@ export function Groceries({ selected }: { selected: Date }) {
             </div>
             <progress value={percent} max="100" aria-label="Purchased" />
             {list.notes && <p>{list.notes}</p>}
-            <Cart key={list.id} rows={rows} list={list} />
+            <Cart key={list.id} rows={rows} list={list} autoFocus={params.get('quick') === 'grocery' && !archive} />
           </section>
         ) : (
           <div className="surface empty">

@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePlanner } from '../../app/planner'
 import { parseDay } from '../../lib/date'
 import { minorUnits, type Currency } from './domain'
 
-export function QuickExpense({ day, currency, onSaved }: {
+export function QuickExpense({ day, currency, onSaved, autoFocus = false }: {
+  autoFocus?: boolean
   day: string
   currency: Currency
   onSaved: (date: string, currency: Currency) => void
@@ -14,6 +15,11 @@ export function QuickExpense({ day, currency, onSaved }: {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  useEffect(() => {
+    if (!autoFocus) return
+    const frame = requestAnimationFrame(() => amountField.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [autoFocus])
 
   return (
     <section className="surface panel money-panel" aria-labelledby="money-quick-title">

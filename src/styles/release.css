@@ -171,3 +171,37 @@
   .hero .salutation h1 :is(img, svg) { flex: none; }
   .day-card h2 > button { padding-block: 16px; font-size: 1.05rem; }
 }
+
+
+/* Original LifeOS capture menu: use the same rounded surfaces and theme tokens. */
+.quick-add-actions { display: grid; gap: 3px; }
+.quick-add-action {
+  display: grid;
+  grid-template-columns: 24px minmax(0,1fr) auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 12px;
+  text-align: left;
+  border-radius: 13px;
+  color: var(--ink);
+  font-weight: 570;
+}
+.quick-add-action svg { color: var(--muted); width: 20px; height: 20px; }
+.quick-add-action:hover, .quick-add-action:focus-visible { background: var(--wash); }
+.quick-add-action kbd {
+  min-width: 28px;
+  min-height: 27px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface);
+  font: 600 .78rem inherit;
+  font-family: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+}
+@media (pointer: coarse) { .quick-add-action kbd { visibility: hidden; } }

@@ -2,6 +2,8 @@ import { Guide, Welcome } from '../features/Guide'
 import { restoreTrash } from '../db/trash'
 import { Assistant } from '../features/assistant/Assistant'
 import { FloatingAssistant } from '../features/assistant/FloatingAssistant'
+import { FocusStatusChip } from '../features/productivity/FocusStatusChip'
+import { activeFocus } from '../features/productivity/domain'
 import { Rules } from '../features/productivity/Rules'
 import { Reminders } from '../features/productivity/Reminders'
 import { Fitness } from '../features/health/Fitness'
@@ -91,6 +93,8 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
   const planFor = useMemo(() => sampleStart ? sampleWeek(sampleStart) : plannerDays(state), [sampleStart, state])
   const title = selected ? (titles[pathname] ?? 'Page not found') : 'Date unavailable'
   const showAssistantDock = selected && !sample && Object.hasOwn(titles, pathname) && pathname !== '/assistant'
+  const runningFocus = selected && !sample && Object.hasOwn(titles, pathname) ? activeFocus(state.focusRuns) : undefined
+  const hasDock = Boolean(showAssistantDock || runningFocus)
   useEffect(() => {
     document.title = 'LifeOS · ' + title
   }, [title])
@@ -121,7 +125,7 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
         Skip to planner
       </a>
       <Header search={selected && input ? '?date=' + date : ''} sample={sample} />
-      <main className={'frame'+(showAssistantDock ? ' has-assistant-dock' : '')} id="main" tabIndex={-1}>
+      <main className={'frame'+(hasDock ? ' has-assistant-dock' : '')} id="main" tabIndex={-1}>
         {sampleStart && (
           <div className="sample-notice">
             <span role="status">Read-only sample week</span>
@@ -277,8 +281,11 @@ export function App({ initial = blank(), db }: { initial?: Planner; db?: Planner
           </div>
         )}
       </main>
-      {showAssistantDock && <FloatingAssistant key={pathname+search} selected={selected} />}
-      {!sample && <footer className={'frame site-footer'+(showAssistantDock ? ' has-assistant-dock' : '')}><Link to={selected && input ? `/guide?date=${date}` : `/guide`}>Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
+      {hasDock && <div className="planner-dock" role="group" aria-label="Planner shortcuts">
+        {runningFocus && <FocusStatusChip key={runningFocus.id} run={runningFocus} date={date} />}
+        {showAssistantDock && selected && <FloatingAssistant key={pathname+search} selected={selected} />}
+      </div>}
+      {!sample && <footer className={'frame site-footer'+(hasDock ? ' has-assistant-dock' : '')}><Link to={selected && input ? `/guide?date=${date}` : `/guide`}>Help, privacy &amp; terms</Link><span>LifeOS 1.0.0</span></footer>}
     </PlannerContext.Provider>
   )
 }

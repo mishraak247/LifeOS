@@ -1,6 +1,7 @@
 import { moveToTrash } from '../../db/trash'
 import { QuickExpense } from './QuickExpense'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { usePlanner } from '../../app/planner'
 import { Dialog } from '../../components/Dialog'
 import { dayKey, offsetDay, weekOf, parseDay, supportedDate, formatDate } from '../../lib/date'
@@ -11,6 +12,7 @@ type Draft = { id: string; kind: Kind; title: string; amount: string; category: 
 const palette = ['#72977d', '#c58a62', '#8f89b8', '#7198b2', '#bf9a57', '#b7858a']
 export function Money({ selected }: { selected: Date }) {
   const { state, write, setError, error } = usePlanner()
+  const [params] = useSearchParams()
   const [day, setDay] = useState(() => dayKey(selected))
   const [mode, setMode] = useState<'Month' | 'Week'>('Month')
   const [currency, setCurrency] = useState<Currency>('INR')
@@ -104,7 +106,7 @@ export function Money({ selected }: { selected: Date }) {
     <p className="hint" role="status">{message}</p>
     <div className="money-grid">
       <div className="money-side">
-      <QuickExpense day={day} currency={currency} onSaved={(date, unit) => { setDay(date); setCurrency(unit) }} />
+      <QuickExpense autoFocus={params.get('quick') === 'expense'} day={day} currency={currency} onSaved={(date, unit) => { setDay(date); setCurrency(unit) }} />
       <section className="surface panel money-panel"><div className="money-section"><h2>Transactions</h2><small>{totals.actual.length}</small></div><input type="search" aria-label="Search transactions" placeholder="Search spending or income" value={search} onChange={e => setSearch(e.target.value)}/>{!records.length && <p className="hint">No matching transactions for this period.</p>}{records.map(e => <div className="money-row" key={e.id}><div><b>{e.title}</b><small>{e.date} · {e.category}{e.member ? ' · ' + e.member : ''}{e.billId ? ' · Bill payment' : ''}</small><div className="money-actions">{!e.billId && <button className="text-button" onClick={() => editEntry(e)}>Edit</button>}<button className="text-button danger" onClick={() => setRemove({ kind: e.kind, id: e.id, title: e.title })}>{e.billId ? 'Undo payment' : 'Delete'}</button></div></div><b className={e.kind === 'income' ? 'money-income' : ''}>{e.kind === 'income' ? '+' : '−'}{fmt(e.amount)}</b></div>)}</section>
       </div>
       <section className="surface panel money-panel"><div className="money-section"><h2>Bills</h2><button className="button" onClick={() => start('bill')}>+ Bill</button></div><small>{totals.due.filter(x => !!x.paid).length}/{totals.due.length} due bills paid</small>{!totals.due.length && <p className="hint">No bills due in this period.</p>}{totals.due.map(x => <div className="money-row" key={x.bill.id + x.month}><div><b>{x.bill.title}</b><small>{x.date} · {x.bill.category}{x.bill.member ? ' · ' + x.bill.member : ''}</small><div className="money-actions">{x.paid ? <><small>Paid {x.paid.date}</small><button className="text-button danger" onClick={() => setRemove({ kind: 'expense', id: x.paid!.id, title: x.bill.title + ' payment' })}>Undo payment</button></> : <button className="text-button" onClick={() => { setPayment(x); setPaymentDate(dayKey(new Date())); setPaymentAmount((x.bill.amount / 100).toFixed(2)) }}>Mark paid</button>}<button className="text-button" onClick={() => editBill(x.bill)}>Edit</button></div></div><b>{fmt(x.paid?.amount ?? x.bill.amount)}</b></div>)}<details><summary>Manage all bill schedules</summary>{state.moneyBills.filter(b => b.currency === currency).map(b => <div className="money-row" key={b.id}><div><b>{b.title}</b><small>{b.monthly ? 'Monthly' : 'Once'} · {b.start}{b.end ? ' to ' + b.end : ''}</small><button className="text-button" onClick={() => editBill(b)}>Edit</button> <button className="text-button danger" onClick={() => setRemove({ kind: 'bill', id: b.id, title: b.title })}>Delete</button></div><b>{fmt(b.amount)}</b></div>)}</details></section>
