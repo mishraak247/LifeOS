@@ -51,7 +51,7 @@ export function FloatingAssistant({ selected }: { selected: Date }) {
 
   return <>
     <button ref={trigger} type="button" className="assistant-dock-launcher"
-      aria-label="Open LifeOS Assistant" aria-keyshortcuts="Alt+Shift+A"
+      aria-keyshortcuts="Alt+Shift+A"
       aria-haspopup="dialog" aria-controls="lifeos-assistant-dock" aria-expanded={open}
       title="Open LifeOS Assistant (Alt+Shift+A)" onClick={show}>
       <Sparkles aria-hidden="true" size={18} />

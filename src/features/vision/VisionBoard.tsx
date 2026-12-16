@@ -33,6 +33,19 @@ const textPresets = [
   ['Sage caption', '#375c50', 225, 47],
   ['Berry label', '#833653', 180, 40],
 ] as const
+const frames = [
+  ['default', 'Light gray (theme default)', undefined],
+  ['sand', 'Warm sand', '#c5ac8c'],
+  ['sage', 'Soft sage', '#96aa98'],
+  ['rose', 'Dusty rose', '#cfa5a1'],
+  ['charcoal', 'Charcoal', '#484545'],
+  ['none', 'No visible frame', 'transparent'],
+] as const
+const frameKey = (id: string) => 'lifeos:vision-frame:' + id
+function readFrame(id: string | undefined) {
+  try { return id ? frames.find(([value]) => value === localStorage.getItem(frameKey(id))) ?? frames[0] : frames[0] }
+  catch { return frames[0] }
+}
 function materialStyle(kind: keyof typeof materials, style: string) {
   return materials[kind].some(([value]) => value === style) ? style : ''
 }
@@ -93,6 +106,18 @@ export function VisionBoard() {
   const [fitting,setFitting]=useState(true)
   const viewport=useRef<HTMLDivElement>(null)
   const boardId=board?.id
+  const [frameStatus,setFrameStatus] = useState('')
+  const [,refreshFrame] = useState(0)
+  const frame = readFrame(boardId)
+  function changeFrame(value: string) {
+    if (!boardId || !frames.some(([option]) => option === value)) return
+    try {
+      if (value === 'default') localStorage.removeItem(frameKey(boardId))
+      else localStorage.setItem(frameKey(boardId), value)
+      setFrameStatus('')
+      refreshFrame(revision => revision + 1)
+    } catch { setFrameStatus('Could not save the frame preference on this browser.') }
+  }
   useEffect(()=>{
     const view=viewport.current
     if(!fitting||!boardId||!view)return
@@ -221,7 +246,7 @@ export function VisionBoard() {
         <span className="vision-divider"/><button className="button" disabled={busy||!past.length} onClick={()=>void undo()}>Undo</button><button className="button" disabled={busy||!future.length} onClick={()=>void undo(true)}>Redo</button><button className="button" disabled={busy||!!preview} onClick={()=>{if(svg.current)void run(async()=>{await exportPNG(svg.current!,board,state.assets);setMessage('PNG export requested.');return false})}}>Download PNG</button>
       <button className="button" type="button" aria-expanded={inspectorOpen} aria-controls="vision-inspector" onClick={()=>setInspectorOpen(v=>!v)}>Layers and board style</button>
       </div>
-      <div className={'vision-workspace'+(inspectorOpen?'':' vision-canvas-only')}><div className="surface vision-canvas-panel"><div className="vision-canvas-top"><span>1200 × 800 · {board.layers.length} objects</span><label>Zoom <input type="range" min="20" max="150" step="1" value={zoom} onChange={e=>{setFitting(false);setZoom(Number(e.target.value))}}/>{zoom}%</label><button className="button" onClick={()=>setFitting(true)}>Fit</button><button className="button" aria-pressed={pan} onClick={()=>setPan(p=>!p)}>{pan?'Pan on':'Pan off'}</button></div><div ref={viewport} className="vision-viewport"><svg ref={svg} className={'vision-canvas'+(pan?' vision-pan':'')} xmlns="http://www.w3.org/2000/svg" width={BOARD_WIDTH*zoom/100} height={BOARD_HEIGHT*zoom/100} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} tabIndex={0} onKeyDown={nudge} onPointerDown={down} onPointerMove={moving} onPointerUp={e=>end(e)} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} aria-label="Vision board canvas" role="group">
+      <div className={'vision-workspace'+(inspectorOpen?'':' vision-canvas-only')}><div className="surface vision-canvas-panel"><div className="vision-canvas-top"><span>1200 × 800 · {board.layers.length} objects</span><label>Zoom <input type="range" min="20" max="150" step="1" value={zoom} onChange={e=>{setFitting(false);setZoom(Number(e.target.value))}}/>{zoom}%</label><button className="button" onClick={()=>setFitting(true)}>Fit</button><button className="button" aria-pressed={pan} onClick={()=>setPan(p=>!p)}>{pan?'Pan on':'Pan off'}</button></div><div ref={viewport} className="vision-viewport" style={{borderColor:frame[2]}}><svg ref={svg} className={'vision-canvas'+(pan?' vision-pan':'')} xmlns="http://www.w3.org/2000/svg" width={BOARD_WIDTH*zoom/100} height={BOARD_HEIGHT*zoom/100} viewBox={`0 0 ${BOARD_WIDTH} ${BOARD_HEIGHT}`} tabIndex={0} onKeyDown={nudge} onPointerDown={down} onPointerMove={moving} onPointerUp={e=>end(e)} onPointerCancel={e=>end(e,true)} onLostPointerCapture={e=>end(e,true)} aria-label="Vision board canvas" role="group">
         <defs><pattern id="vision-dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.4" fill="#766d60" opacity=".25"/></pattern><pattern id="vision-grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#766d60" opacity=".2"/></pattern></defs>
         <rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={board.background}/>{board.pattern!=='plain'&&<rect width={BOARD_WIDTH} height={BOARD_HEIGHT} fill={`url(#vision-${board.pattern})`}/>}
         {board.layers.map(original=>{const l=preview?.find(x=>x.id===original.id)??original;return <g key={l.id} data-layer={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><rect width={l.width} height={l.height} fill="transparent"/><Artwork layer={l} assets={state.assets}/></g>})}
@@ -229,6 +254,8 @@ export function VisionBoard() {
         {layer&&(()=>{const l=preview?.find(x=>x.id===layer.id)??layer;return <g data-editor="true" data-layer={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><rect width={l.width} height={l.height} fill="none" stroke="#416eab" strokeWidth={2} vectorEffect="non-scaling-stroke" pointerEvents="none"/><rect data-resize="true" x={l.width-12} y={l.height-12} width={24} height={24} fill="#fff" stroke="#416eab" strokeWidth={2} style={{cursor:'nwse-resize'}}/></g>})()}
       </svg></div><p className="vision-hint">Drag objects or groups to position them. On the focused canvas, arrow keys nudge and Shift+arrow moves 20 pixels. Drag the selected corner to resize. Open Layers and board style to edit a selected object. Enable Pan to scroll on touch screens.</p></div>
       <aside id="vision-inspector" className="surface vision-inspector" hidden={!inspectorOpen}><h2>Board style</h2><div className="vision-swatches">{colors.map(c=><button key={c} aria-label={'Board color '+c} aria-pressed={board.background===c} style={{background:c}} disabled={busy} onClick={()=>void replace({...board,background:c})}/>)}</div><label>Custom background <input type="color" value={board.background} disabled={busy} onChange={e=>void replace({...board,background:e.target.value})}/></label><label>Paper <select value={board.pattern} disabled={busy} onChange={e=>void replace({...board,pattern:e.target.value as Board['pattern']})}><option value="plain">Plain</option><option value="dots">Dots</option><option value="grid">Grid</option></select></label>
+      <label>Display frame <select value={frame[0]} onChange={e=>changeFrame(e.target.value)}>{frames.map(([value,title])=><option key={value} value={value}>{title}</option>)}</select></label>
+      <p className="hint">Frame appearance is saved in this browser only. It does not change the board, backups, or PNG exports.</p>{frameStatus&&<p role="status">{frameStatus}</p>}
       <h2>Layers <small>front to back</small></h2><div className="vision-actions"><button className="button" disabled={busy||!board.layers.length} onClick={()=>{setBatch(board.layers.map(l=>l.id));setSelected('')}}>Select all</button><button className="button" disabled={!batchIds.length} onClick={()=>setBatch([])}>Clear selection</button></div><p className="hint">Check layers to group, move or duplicate them. Group members select and move together.</p><div className="vision-batch-list">{[...board.layers].reverse().map(l=><label key={l.id}><input type="checkbox" checked={batchIds.includes(l.id)} disabled={busy} onChange={e=>toggleBatch(l.id,e.target.checked)}/>{label(l)}{board.groups?.some(g=>g.layerIds.includes(l.id))?' · grouped':''}</label>)}</div>{batchIds.length>0&&<div className="vision-actions"><span>{batchIds.length} selected{groupingCount>0?' · '+groupingCount+' group(s)':''}</span><button className="button" disabled={busy||batchIds.length<2||isOneGroup} onClick={()=>void replace(setGrouping(board,batchIds))}>Group selected</button><button className="button" disabled={busy||!groupingCount} onClick={()=>void replace(setGrouping(board,batchIds,true))}>Ungroup selected</button>{([['Left',-20,0],['Right',20,0],['Up',0,-20],['Down',0,20]] as const).map(([n,x,y])=><button key={n} className="button" disabled={busy} onClick={()=>shiftBatch(x,y)}>{n}</button>)}<button className="button" disabled={busy||board.layers.length+batchIds.length>250} onClick={()=>void duplicateBatch()}>Duplicate selected</button><button className="button" disabled={busy} onClick={()=>void deleteBatch()}>Delete selected</button></div>}{selectedGroup&&<div className="vision-actions" role="group" aria-label="Group transforms">
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(.9,0)}>Scale down 10%</button>
         <button className="button" disabled={busy||!!preview} onClick={()=>applyGroupTransform(1.1,0)}>Scale up 10%</button>

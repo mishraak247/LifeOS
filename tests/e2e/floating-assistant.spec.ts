@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const opener = (page: Page) => page.getByRole('button', { name: 'Open LifeOS Assistant', exact: true })
+const opener = (page: Page) => page.getByRole('button', { name: 'Ask LifeOS', exact: true })
 const assistant = (page: Page) => page.getByRole('dialog', { name: 'LifeOS Assistant', exact: true })
 
 test('floating assistant is reachable across planner screens and yields to the full page', async ({ page }) => {
