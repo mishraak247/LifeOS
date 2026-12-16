@@ -19,6 +19,7 @@ test('inserts style preview text and quick words as editable, undoable board lay
   await expect(canvas.getByText('My next step')).toBeVisible()
   await page.getByRole('button',{name:'Undo',exact:true}).click()
   await expect(canvas.getByText('Small steps')).toBeVisible()
+  await expect(page.getByText('Saved locally.', { exact: true })).toBeVisible()
   await page.reload()
   await expect(canvas.getByText('Small steps')).toBeVisible()
 })
@@ -88,6 +89,9 @@ test('saves original linen tape and paper decorations from the picker', async ({
   await page.getByLabel('Search stickers').fill('torn paper')
   await page.getByRole('button',{name:'Torn paper scrap',exact:true}).click()
   await expect(canvas.locator('[data-decoration="paper-scrap"]')).toHaveCount(1)
+  // The canvas is optimistic; the picker closes only after the durable board write.
+  await expect(page.getByRole('dialog', { name: 'Stickers' })).toHaveCount(0)
+  await expect(page.getByText('Saved locally.', { exact: true })).toBeVisible()
   await page.reload()
   await expect(canvas.locator('[data-material-style="linen"] pattern')).toHaveCount(1)
   await expect(canvas.locator('[data-decoration="paper-scrap"]')).toHaveCount(1)

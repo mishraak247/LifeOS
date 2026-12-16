@@ -87,3 +87,11 @@
 .vision-text-previews { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:8px; margin-block:12px; }
 .vision-text-preview { display:grid; justify-items:start; gap:4px; text-align:left; }
 .vision-text-preview-sample { display:block; width:100%; padding:8px; border-radius:6px; background:#f9f5ed; font-weight:600; }
+
+.vision-paper-presets { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,102px),1fr)); gap:6px; }
+.vision-paper-presets .button { min-height:44px; display:grid; justify-items:stretch; gap:4px; padding:5px; font-size:.75rem; text-align:center; }
+.vision-paper-presets .button[aria-pressed=true] { outline:2px solid var(--ink); outline-offset:-2px; }
+.vision-paper-presets .button:focus-visible { outline-offset:2px; }
+.vision-paper-sample { min-height:24px; border:1px solid #766d6055; border-radius:4px; }
+.vision-paper-sample[data-pattern=dots] { background-image:radial-gradient(circle, #766d6040 0 1px, transparent 1px); background-size:13px 13px; }
+.vision-paper-sample[data-pattern=grid] { background-image:linear-gradient(#766d6033 1px,transparent 1px),linear-gradient(90deg,#766d6033 1px,transparent 1px); background-size:16px 16px; }

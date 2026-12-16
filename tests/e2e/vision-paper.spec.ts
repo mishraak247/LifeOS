@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test'
+
+test('board paper presets preview, update canvas, and survive reload and backup restore', async ({page})=>{
+  await page.goto('./#/vision')
+  await page.getByRole('button',{name:'Create a vision board',exact:true}).click()
+  await expect(page).toHaveURL(/\bboard=/)
+  const open=async()=>{
+    const inspector=page.getByRole('button',{name:'Layers and board style'})
+    if ((await inspector.getAttribute('aria-expanded'))!=='true') await inspector.click()
+  }
+  const canvas=page.getByRole('group',{name:'Vision board canvas'})
+  const presets=page.getByRole('group',{name:'Paper presets'})
+  const dots=presets.getByRole('button',{name:'Fine dots',exact:true})
+  await open()
+  await dots.click()
+  await expect(dots).toHaveAttribute('aria-pressed','true')
+  await expect(canvas.locator('rect[fill="url(#vision-dots)"]')).toHaveCount(1)
+  await expect(canvas.locator('rect[fill="#f9f5ed"]')).toHaveCount(1)
+  await presets.getByRole('button',{name:'Kraft paper',exact:true}).click()
+  await expect(canvas.locator('rect[fill="#d3b58d"]')).toHaveCount(1)
+  await expect(canvas.locator('rect[fill="url(#vision-dots)"]')).toHaveCount(0)
+  await page.getByRole('button',{name:'Undo',exact:true}).click()
+  await expect(dots).toHaveAttribute('aria-pressed','true')
+  await page.reload()
+  await open()
+  await expect(dots).toHaveAttribute('aria-pressed','true')
+  await page.goto('./#/settings')
+  const backup = page.waitForEvent('download')
+  await page.getByRole('button',{name:'Export JSON',exact:true}).click()
+  const bytes = await (await import('node:fs/promises')).readFile(await (await backup).path())
+  await page.getByRole('button',{name:'Reset local data',exact:true}).click()
+  await page.getByRole('checkbox',{name:/I saved/}).check()
+  await page.getByRole('button',{name:'Confirm reset',exact:true}).click()
+  await expect(page.getByText('Local data reset.')).toBeVisible()
+  await page.getByLabel('Choose backup').setInputFiles({name:'backup.json',mimeType:'application/json',buffer:bytes})
+  await page.getByRole('checkbox',{name:/I saved/}).check()
+  await page.getByRole('button',{name:'Replace data',exact:true}).click()
+  await expect(page.getByText('Backup restored.')).toBeVisible()
+  await page.goto('./#/vision')
+  await open()
+  await expect(dots).toHaveAttribute('aria-pressed','true')
+  await expect(canvas.locator('rect[fill="url(#vision-dots)"]')).toHaveCount(1)
+  const download=page.waitForEvent('download')
+  await page.getByRole('button',{name:'Download PNG',exact:true}).click()
+  const png=await download
+  const pngBytes=await (await import('node:fs/promises')).readFile(await png.path())
+  const [paper,dot]=await page.evaluate(async bytes=>{
+    const image=await createImageBitmap(new Blob([Uint8Array.from(atob(bytes), c=>c.charCodeAt(0))],{type:'image/png'}))
+    const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height
+    const ctx=canvas.getContext('2d')!
+    ctx.drawImage(image,0,0);image.close()
+    return [Array.from(ctx.getImageData(0,0,1,1).data),Array.from(ctx.getImageData(12,12,1,1).data)]
+  },pngBytes.toString('base64'))
+  expect(paper).toEqual([249,245,237,255])
+  expect(dot).not.toEqual(paper)
+})

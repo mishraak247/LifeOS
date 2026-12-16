@@ -11,6 +11,10 @@ export function validTimerPlan({ work, rest, rounds }: TimerPlan) {
 
 const totalMs = ({ work, rest, rounds }: TimerPlan) => (work * rounds + rest * (rounds - 1)) * 1000
 
+export function timerDeadline({ plan, elapsedMs, startedAt }: DeadlineTimer) {
+  return startedAt === null ? null : startedAt + totalMs(plan) - elapsedMs
+}
+
 export function timerElapsed(timer: DeadlineTimer, now: number) {
   return Math.min(totalMs(timer.plan), timer.elapsedMs + (timer.startedAt === null ? 0 : Math.max(0, now - timer.startedAt)))
 }

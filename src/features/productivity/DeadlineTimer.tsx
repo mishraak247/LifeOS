@@ -1,5 +1,6 @@
+import { CompletionChime } from './CompletionChime'
 import { useEffect, useId, useState, type FormEvent } from 'react'
-import { readDeadlineTimer, timerClock, timerElapsed, timerPosition, validTimerPlan, type TimerPlan, type DeadlineTimer as Timer } from './deadline-timer'
+import { readDeadlineTimer, timerClock, timerDeadline, timerElapsed, timerPosition, validTimerPlan, type TimerPlan, type DeadlineTimer as Timer } from './deadline-timer'
 
 export function DeadlineTimer({ workout = false }: { workout?: boolean }) {
   const id = useId()
@@ -101,6 +102,7 @@ export function DeadlineTimer({ workout = false }: { workout?: boolean }) {
       <button type="button" className="button" onClick={() => { if (completed || confirm('Reset this timer?')) change('reset') }}>Reset timer</button>
     </div>}
     {workout && <p className="hint">Work and rest run automatically for the rounds you set.</p>}
+    <CompletionChime deadline={record ? timerDeadline(record) : null} now={now}/>
     <p className="hint">Continues by the device clock when you leave. No background alarm. Stored on this browser, separately from planner backups and focus history.</p>
     {error && <p role="alert">{error}</p>}
   </article>
