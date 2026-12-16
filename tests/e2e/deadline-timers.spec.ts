@@ -23,7 +23,8 @@ test('standalone countdown pauses, survives reload and never creates a Focus ent
   await page.clock.fastForward(15000)
   await page.goto('./#/timer')
   await expect(countdown.getByRole('status')).toHaveText('Time is up')
-  await expect(countdown.getByRole('timer')).toHaveText('00:00')
+  await expect(countdown.getByRole('timer', { name: 'Standalone countdown: 00:00 left' })).toHaveText('00:00')
+  await expect(page.getByLabel('Time remaining')).toHaveCount(1)
   await expect(page.getByText('Your completed and ended sessions will appear here.')).toBeVisible()
 })
 
@@ -55,6 +56,8 @@ test('workout finite intervals and set rests coexist with each other and Focus',
   await expect(interval.getByRole('status')).toHaveText('Running · Work, round 2 of 2')
   await page.clock.fastForward(10000)
   await expect(interval.getByRole('status')).toHaveText('Time is up')
+  await expect(interval.getByRole('timer', { name: 'Workout interval timer: 00:00 left' })).toBeVisible()
+  await expect(rest.getByRole('timer', { name: 'Workout rest: 00:00 left' })).toBeVisible()
   await expect(interval.getByRole('progressbar')).toHaveAttribute('value', '2')
   await expect(page.getByText('No sessions recorded.')).toBeVisible()
   await page.goto('./#/timer')

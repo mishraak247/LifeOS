@@ -82,7 +82,7 @@ export function DeadlineTimer({ workout = false }: { workout?: boolean }) {
 
   return <article className="surface panel focus-stopwatch deadline-timer" aria-labelledby={id}>
     <h2 id={id}>{name}</h2>
-    <strong role="timer" aria-label={`${name} time remaining ${timerClock(position?.left ?? 0)}`}>{timerClock(position?.left ?? 0)}</strong>
+    <strong role="timer" aria-label={`${name}: ${timerClock(position?.left ?? 0)} left`}>{timerClock(position?.left ?? 0)}</strong>
     {workout && position && record && <label>Workout interval progress<progress max={record.plan.rounds} value={completed ? record.plan.rounds : position.round - 1 + (position.phase === 'Rest' ? 1 : 0)}/></label>}
     <span role="status">{!position ? 'Ready' : completed ? 'Time is up' :
       `${running ? 'Running' : 'Paused'}${workout ? ` · ${position.phase}, round ${position.round} of ${record!.plan.rounds}` : ''}`}</span>

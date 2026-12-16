@@ -37,6 +37,7 @@ export function Tools({ search, finish }: { search: string; finish?: () => void 
   const enabledNotices = notices.filter(n => !noticePrefs.muted.includes(n.kind))
   const shownNotices = enabledNotices.slice(0, maxNotices).filter(n => !cleared.has(n.id))
   const unread = shownNotices.filter(n => !read.has(n.id)).length
+  const badgeText = unread > 99 ? '99+' : String(unread)
   function changeNotices(update: Parameters<typeof writeNotices>[0]) {
     const saved = writeNotices(update)
     setNoticeMessage(saved ? '' : 'Notification preferences could not be saved on this device.')
@@ -159,11 +160,11 @@ export function Tools({ search, finish }: { search: string; finish?: () => void 
       <button
         className="icon-button"
         title="Notifications"
-        aria-label="Notifications"
+        aria-label={unread ? 'Notifications, ' + badgeText + ' unread' : 'Notifications'}
         onClick={() => set('Notifications')}
       >
         <Bell />
-        {unread > 0 && <span className="notice-badge" aria-hidden>{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="notice-badge" aria-hidden>{badgeText}</span>}
       </button>
       <button className="icon-button" title="Feedback" aria-label="Feedback" onClick={() => set('Feedback')}>
         <MessageSquare aria-hidden="true" />

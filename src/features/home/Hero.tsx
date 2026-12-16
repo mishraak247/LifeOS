@@ -60,7 +60,7 @@ export function Hero({ selected, today, plan }: Props) {
           <p>{total ? done + ' of ' + total + ' complete' : 'No items yet'}</p>
           {!!total && (
             <div className="ratios">
-              {ratios.map(r => <span key={r.category} data-category={r.category}><i aria-hidden="true" />{r.category}<b>{r.done}/{r.total}</b></span>)}
+              {ratios.map(r => <span key={r.category} data-category={r.category}><i aria-hidden="true" />{r.category}{' '}<b>{r.done}/{r.total}</b></span>)}
             </div>
           )}
         </div>

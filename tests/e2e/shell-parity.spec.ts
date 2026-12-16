@@ -79,18 +79,18 @@ test('notification reading does not complete or delete a reminder', async ({ pag
   await editor.getByRole('button', { name: 'Save reminder' }).click()
   await expect(editor).toHaveCount(0)
 
-  const open = async () => {
+  const open = async (unread: number) => {
     if (isMobile) await page.getByRole('button', { name: 'Open navigation' }).click()
     const scope = isMobile ? page.getByRole('dialog', { name: 'Navigation' }) : page.getByRole('banner')
-    await scope.getByRole('button', { name: 'Notifications', exact: true }).click()
+    await scope.getByRole('button', { name: unread ? 'Notifications, ' + unread + ' unread' : 'Notifications', exact: true }).click()
     return page.getByRole('dialog', { name: 'Notifications' })
   }
-  const notifications = await open()
+  const notifications = await open(1)
   await expect(notifications.getByRole('status')).toHaveText('1 unread')
   await notifications.getByRole('button', { name: 'Mark all read' }).click()
   await expect(notifications.getByRole('status')).toHaveText('0 unread')
   await page.reload()
-  await open()
+  await open(0)
   await expect(notifications.getByRole('status')).toHaveText('0 unread')
   await notifications.getByRole('button', { name: 'Clear visible' }).click()
   await expect(notifications.getByText('No notifications.', { exact: false })).toBeVisible()

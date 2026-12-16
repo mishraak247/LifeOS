@@ -28,3 +28,10 @@
 .work-day-outlook { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: var(--gap); }
 .work-day-outlook ul { padding-inline-start: 1rem; }
 .calendar-detail .Month .task-day-move input[type='date'] { width: 100%; height: auto; min-width: 0; }
+/* Stack the week on phones so date inputs and their actions share one scroll axis. */
+@media (max-width: 600px) {
+  .daily-work .work-week {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: visible;
+  }
+}

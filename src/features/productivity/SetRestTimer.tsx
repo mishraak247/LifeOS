@@ -67,7 +67,7 @@ export function SetRestTimer() {
     <h2 id={id}>Rest between sets</h2>
     <p className="hint">Times the break after you mark a set done here. Does not change your workout log.</p>
     {rest ? <>
-      <strong role="timer" aria-label={`Workout rest time remaining ${timerClock(left)}`}>{timerClock(left)}</strong>
+      <strong role="timer" aria-label={`Workout rest: ${timerClock(left)} left`}>{timerClock(left)}</strong>
       <p role="status">{complete ? 'All sets done' : resting ? 'Resting' : rest.done > 0 ? 'Rest complete. Ready for the next set.' : 'Ready for the first set'}</p>
       <label>{rest.done} of {rest.sets} sets done<progress max={rest.sets} value={rest.done}/></label>
       <div className="flow">
